@@ -417,6 +417,51 @@ function showKb(i){mkKb();KI=i;if(!i._h){i._h=[i.value];i._p=0}KB.classList.remo
 function hideKb(){if(KB)KB.classList.add("hid");document.body.classList.remove("kbo");KI=null}
 document.addEventListener("pointerdown",function(e){if(KB&&!KB.classList.contains("hid")&&!KB.contains(e.target)&&e.target.tagName!="INPUT")hideKb()});
 
+
+/* ---------- Qoʻlyozma tanish ($P nuqta-bulut usuli, sodda shablonlar) ---------- */
+var HW=(function(){
+  var N=40,T=[];
+  function E(cx,cy,rx,ry,a0,a1){var p=[];for(var i=0;i<=20;i++){var a=(a0+(a1-a0)*i/20)*Math.PI/180;p.push([cx+rx*Math.cos(a),cy+ry*Math.sin(a)])}return p}
+  function len(p){var d=0;for(var i=1;i<p.length;i++)d+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);return d}
+  function rs(p,n){var I=len(p)/(n-1),D=0,q=[p[0]],a=p.slice(),i;if(!(I>0))return[p[0],p[0]];
+    for(i=1;i<a.length;i++){var d=Math.hypot(a[i][0]-a[i-1][0],a[i][1]-a[i-1][1]);
+      if(d>0&&D+d>=I){var t=(I-D)/d,nx=[a[i-1][0]+t*(a[i][0]-a[i-1][0]),a[i-1][1]+t*(a[i][1]-a[i-1][1])];q.push(nx);a.splice(i,0,nx);D=0}else D+=d}
+    while(q.length<n)q.push(a[a.length-1]);return q.slice(0,n)}
+  function cloud(ss){var tot=0,pts=[],i;ss=ss.filter(function(s){return s&&s.length});ss.forEach(function(s){tot+=len(s)});if(!(tot>0))return null;
+    ss.forEach(function(s){var n=Math.max(3,Math.round(N*len(s)/tot));rs(s,n).forEach(function(p){pts.push(p)})});
+    while(pts.length!=N){var k=Math.round(pts.length*(pts.length>N?.37:.61))%pts.length;if(pts.length>N)pts.splice(k,1);else pts.splice(k,0,pts[k])}
+    var x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,cx=0,cy=0;pts.forEach(function(p){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1])});
+    var sc=Math.max(x1-x0,y1-y0)||1;pts=pts.map(function(p){return[(p[0]-x0)/sc,(p[1]-y0)/sc]});
+    pts.forEach(function(p){cx+=p[0];cy+=p[1]});cx/=N;cy/=N;return pts.map(function(p){return[p[0]-cx,p[1]-cy]})}
+  function cd(a,b,st){var n=a.length,u=[],sum=0,i=st,j;do{var m=1e9,k=-1;for(j=0;j<n;j++)if(!u[j]){var d=Math.hypot(a[i][0]-b[j][0],a[i][1]-b[j][1]);if(d<m){m=d;k=j}}u[k]=1;sum+=(1-((i-st+n)%n)/n)*m;i=(i+1)%n}while(i!=st);return sum}
+  function gd(a,b){var n=a.length,s=Math.floor(Math.sqrt(n)),m=1e9;for(var i=0;i<n;i+=s)m=Math.min(m,cd(a,b,i));return m}
+  function dist(a,b){return Math.min(gd(a,b),gd(b,a))}
+  function V(ch){var s=[].slice.call(arguments,1);T.push({ch:ch,p:cloud(s)})}
+  V("0",E(30,50,26,50,0,360));
+  V("1",[[12,28],[32,0],[32,100]]);V("1",[[32,0],[32,100]]);
+  V("2",[[6,24],[14,8],[30,0],[46,8],[52,24],[44,42],[6,100],[56,100]]);
+  V("3",[[6,12],[22,2],[42,4],[50,20],[40,38],[24,46],[44,54],[54,72],[46,92],[26,100],[6,92]]);
+  V("4",[[42,0],[2,68],[58,68]],[[42,0],[42,100]]);V("4",[[8,0],[6,56],[52,56]],[[44,18],[44,100]]);
+  V("5",[[52,0],[12,0],[6,46],[26,40],[46,50],[54,72],[44,92],[24,100],[4,90]]);V("5",[[12,0],[6,46],[26,40],[46,50],[54,72],[44,92],[24,100],[4,90]],[[52,0],[12,0]]);
+  V("6",E(30,72,24,28,0,360),[[50,8],[30,20],[10,45],[6,72]]);
+  V("7",[[4,4],[56,4],[24,100]]);V("7",[[4,4],[56,4],[24,100]],[[16,52],[42,52]]);
+  V("8",E(30,26,22,26,0,360),E(30,75,25,26,0,360));
+  V("9",E(30,28,22,26,0,360),[[52,28],[50,65],[32,100]]);
+  V("x",[[4,6],[56,96]],[[56,6],[4,96]]);
+  V("y",[[4,6],[28,58]],[[56,6],[12,100]]);
+  V("+",[[4,50],[56,50]],[[30,16],[30,84]]);
+  V("−",[[4,50],[56,50]]);
+  V("=",[[4,34],[56,34]],[[4,66],[56,66]]);
+  V("/",[[52,0],[8,100]]);
+  V("(",[[38,0],[14,28],[8,50],[14,72],[38,100]]);
+  V(")",[[22,0],[46,28],[52,50],[46,72],[22,100]]);
+  var TH=1.5,RT=1.1;
+  function rec(ss,o){var c=cloud(ss);if(!c)return null;var m={};T.forEach(function(t){var d=dist(c,t.p);if(!(t.ch in m)||d<m[t.ch])m[t.ch]=d});
+    var k=Object.keys(m).sort(function(a,b){return m[a]-m[b]});if(o)return{k:k,m:m};
+    if(m[k[0]]>TH||m[k[1]]/m[k[0]]<RT)return null;return{ch:k[0],d:m[k[0]]}}
+  return{rec:rec,set:function(a,b){TH=a;RT=b}}
+})();
+
 /* ---------- Doska ---------- */
 var TLS=[["pen","✏️"],["hl","🖍"],["e","🧽"],["txt","Aa"],["sym","Σ"],["line","╱"],["arrow","➚"],["darr","↔"],["rect","▭"],["circ","○"],["ell","⬭"],["tri","△"],["rtri","◺"],["dia","◇"],["star","☆"],["axes","⌗"],["numl","⟷"],["para","∪"],["sine","∿"]];
 var SH=["line","arrow","darr","rect","circ","ell","tri","rtri","dia","star","axes","numl","para","sine"];
@@ -426,7 +471,7 @@ function col(c){return c=="auto"?getComputedStyle(document.body).color:c}
 function arh(x,a,b,h){var g=Math.atan2(b[1]-a[1],b[0]-a[0]);x.moveTo(b[0],b[1]);x.lineTo(b[0]-h*Math.cos(g-.45),b[1]-h*Math.sin(g-.45));x.moveTo(b[0],b[1]);x.lineTo(b[0]-h*Math.cos(g+.45),b[1]-h*Math.sin(g+.45))}
 function poly(x,p,c){x.moveTo(p[0][0],p[0][1]);for(var i=1;i<p.length;i++)x.lineTo(p[i][0],p[i][1]);if(c)x.closePath()}
 function paint(x,s){x.save();x.lineCap="round";x.lineJoin="round";
-  if(s.t=="txt"||s.t=="sym"){x.fillStyle=col(s.c);x.font="600 "+(12+s.w*5)+"px system-ui,sans-serif";x.textBaseline="middle";x.fillText(s.s,s.a[0],s.a[1]);x.restore();return}
+  if(s.t=="txt"||s.t=="sym"){x.fillStyle=col(s.c);x.font="600 "+(s.fs||12+s.w*5)+"px system-ui,sans-serif";x.textBaseline="middle";if(s.al)x.textAlign="center";x.fillText(s.s,s.a[0],s.a[1]);x.restore();return}
   if(s.t=="e"){x.globalCompositeOperation="destination-out";x.lineWidth=12+s.w*6}
   else{x.strokeStyle=col(s.c);x.fillStyle=col(s.c);x.lineWidth=s.t=="hl"?s.w*4+6:s.w;if(s.t=="hl")x.globalAlpha=.35;if(s.d)x.setLineDash([9,7])}
   x.beginPath();var closed=false,i,u;
@@ -451,34 +496,38 @@ function paint(x,s){x.save();x.lineCap="round";x.lineJoin="round";
   if(closed&&s.f){x.save();x.globalAlpha=.25;x.fill();x.restore()}
   x.stroke();x.restore()}
 function board(host,grid){
-  var b=el("<div class='board"+(grid?" grid":"")+"'><div class='tools'></div><div class='cvw'><canvas></canvas></div></div>"),tb=b.firstChild,cw=b.lastChild,cv=cw.firstChild,x=cv.getContext("2d");
-  var tool="pen",color="auto",w=3,dash=false,fill=false,sym="π",strokes=[],redo=[],cur=null,lastW=0,ox=0,oy=0,ptr={},pan=null;
+  var b=el("<div class='board"+(grid?" grid":"")+"'><div class='tools'></div><div class='note ai hid' style='white-space:pre-wrap;margin:6px'></div><div class='cvw'><canvas></canvas></div></div>"),tb=b.firstChild,cw=b.lastChild,cv=cw.firstChild,x=cv.getContext("2d");
+  var tool="pen",color="auto",w=3,dash=false,fill=false,sym="π",strokes=[],redo=[],cur=null,lastW=0,ox=0,oy=0,ptr={},pan=null,sc=1,pd=0,clean=true,pq=[],tmc=0;
   tb.innerHTML="<div class='rw'>"+TLS.map(function(t){return"<button class='tl' data-t='"+t[0]+"'>"+t[1]+"</button>"}).join("")+"</div>"+
     "<div class='rw sy hid'>"+SYM.map(function(s){return"<button class='sb2' data-s='"+s+"'>"+s+"</button>"}).join("")+"</div>"+
     "<div class='rw2'>"+CLS.map(function(c){return"<button class='sw' data-c='"+c+"' style='background:"+(c=="auto"?"linear-gradient(135deg,#fff 50%,#111 50%)":c)+"'></button>"}).join("")+
     [[2,"•"],[4,"●"],[8,"⬤"]].map(function(q){return"<button class='ac' data-w='"+q[0]+"'>"+q[1]+"</button>"}).join("")+
     "<button class='ac' data-a='d'>┅</button><button class='ac' data-a='f'>▣</button><button class='ac' data-a='g'>▦</button></div>"+
-    "<div class='rw2'><button class='ac' data-a='u'>↶</button><button class='ac' data-a='r'>↷</button><button class='ac' data-a='c'>🗑</button><button class='ac' data-a='x'>⤢ Butun ekran</button></div>";
+    "<div class='rw2'><button class='ac' data-a='u'>↶</button><button class='ac' data-a='r'>↷</button><button class='ac' data-a='c'>🗑</button><button class='ac' data-a='z'>🔍 100%</button><button class='ac' data-a='k'>✨ Tuzatish</button><button class='ac' data-a='s'>💾 Saqlash</button><button class='ac' data-a='i'>🤖 AI tekshirsin</button><button class='ac' data-a='x'>⤢ Butun ekran</button></div>";
+  if(!host._ctx){var ib=tb.querySelector("[data-a=i]");if(ib)ib.remove()}
   host.appendChild(b);
   function sync(){tb.querySelectorAll("[data-t]").forEach(function(z){z.classList.toggle("on",z.dataset.t==tool)});
     tb.querySelectorAll("[data-c]").forEach(function(z){z.classList.toggle("on",z.dataset.c==color)});
     tb.querySelectorAll("[data-w]").forEach(function(z){z.classList.toggle("on",+z.dataset.w==w)});
     tb.querySelectorAll("[data-s]").forEach(function(z){z.classList.toggle("on",z.dataset.s==sym)});
-    tb.querySelector(".sy").classList.toggle("hid",tool!="sym");
+    tb.querySelector(".sy").classList.toggle("hid",tool!="sym");tb.querySelector("[data-a=k]").classList.toggle("on",clean);
     tb.querySelector("[data-a=d]").classList.toggle("on",dash);tb.querySelector("[data-a=f]").classList.toggle("on",fill);tb.querySelector("[data-a=g]").classList.toggle("on",b.classList.contains("grid"));
     tb.querySelector("[data-a=x]").textContent=b.classList.contains("fs")?"⤡ Yopish":"⤢ Butun ekran"}
   function fit(){var cw2=cv.clientWidth,ch=cv.clientHeight;if(!cw2||!ch)return false;
-    if(lastW&&cw2!=lastW){var k=cw2/lastW,f=function(s){if(s.pts)s.pts=s.pts.map(function(p){return[p[0]*k,p[1]*k]});if(s.a)s.a=[s.a[0]*k,s.a[1]*k];if(s.b)s.b=[s.b[0]*k,s.b[1]*k]};strokes.forEach(f);redo.forEach(f)}
+    if(lastW&&cw2!=lastW){var k=cw2/lastW,f=function(s){if(s.pts)s.pts=s.pts.map(function(p){return[p[0]*k,p[1]*k]});if(s.a)s.a=[s.a[0]*k,s.a[1]*k];if(s.b)s.b=[s.b[0]*k,s.b[1]*k];if(s.fs)s.fs*=k};strokes.forEach(f);redo.forEach(f)}
     lastW=cw2;var d=window.devicePixelRatio||1,W=Math.round(cw2*d),H=Math.round(ch*d);if(cv.width!=W||cv.height!=H){cv.width=W;cv.height=H}x.setTransform(d,0,0,d,0,0);return true}
   function draw(){if(!fit())return;x.save();x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,cv.width,cv.height);x.restore();
-    var d=window.devicePixelRatio||1;x.setTransform(d,0,0,d,0,0);cv.style.backgroundPosition=ox+"px "+oy+"px";x.save();x.translate(ox,oy);strokes.forEach(function(s){paint(x,s)});if(cur)paint(x,cur);x.restore()}
-  function pos(e){var q=cv.getBoundingClientRect();return[e.clientX-q.left-ox,e.clientY-q.top-oy]}
-  function txtAt(p){var i=document.createElement("input");i.className="ti";i.style.left=(p[0]+ox)+"px";i.style.top=(p[1]+oy-16)+"px";i.style.fontSize=(12+w*5)+"px";i.style.color=col(color);i.setAttribute("inputmode","none");cw.appendChild(i);
+    var d=window.devicePixelRatio||1;x.setTransform(d,0,0,d,0,0);cv.style.backgroundPosition=ox+"px "+oy+"px";cv.style.backgroundSize=(20*sc)+"px "+(20*sc)+"px";x.save();x.translate(ox,oy);x.scale(sc,sc);strokes.forEach(function(s){paint(x,s)});if(cur)paint(x,cur);x.restore()}
+  function pos(e){var q=cv.getBoundingClientRect();return[(e.clientX-q.left-ox)/sc,(e.clientY-q.top-oy)/sc]}
+  function txtAt(p){var i=document.createElement("input");i.className="ti";i.style.left=(p[0]*sc+ox)+"px";i.style.top=(p[1]*sc+oy-16)+"px";i.style.fontSize=((12+w*5)*sc)+"px";i.style.color=col(color);i.setAttribute("inputmode","none");cw.appendChild(i);
     var done=false;function fin(){if(done)return;done=true;if(i.value.trim()){strokes.push({t:"txt",c:color,w:w,a:[p[0],p[1]],s:i.value});redo=[]}i.remove();draw()}
     i.onblur=fin;i._sub={click:function(){i.blur()}};i.onkeydown=function(e){if(e.key=="Enter")i.blur()};i.onfocus=function(){showKb(i)};setTimeout(function(){i.focus()},0)}
+  function dst(){var k=Object.keys(ptr);return k.length>1?Math.hypot(ptr[k[0]][0]-ptr[k[1]][0],ptr[k[0]][1]-ptr[k[1]][1]):0}
+  function zl(){var z=tb.querySelector("[data-a=z]");if(z)z.textContent="🔍 "+Math.round(sc*100)+"%"}
   function cen(){var k=Object.keys(ptr),sx=0,sy=0;k.forEach(function(i){sx+=ptr[i][0];sy+=ptr[i][1]});return[sx/k.length,sy/k.length]}
-  cv.addEventListener("pointerdown",function(e){ptr[e.pointerId]=[e.clientX,e.clientY];if(Object.keys(ptr).length>1){e.stopImmediatePropagation();e.preventDefault();cur=null;pan=cen();draw()}});
-  cv.addEventListener("pointermove",function(e){if(!ptr[e.pointerId])return;ptr[e.pointerId]=[e.clientX,e.clientY];if(pan&&Object.keys(ptr).length>1){e.stopImmediatePropagation();e.preventDefault();var c=cen();ox+=c[0]-pan[0];oy+=c[1]-pan[1];pan=c;sched()}});
+  cv.addEventListener("pointerdown",function(e){ptr[e.pointerId]=[e.clientX,e.clientY];if(Object.keys(ptr).length>1){e.stopImmediatePropagation();e.preventDefault();cur=null;pan=cen();pd=dst();draw()}});
+  cv.addEventListener("pointermove",function(e){if(!ptr[e.pointerId])return;ptr[e.pointerId]=[e.clientX,e.clientY];if(pan&&Object.keys(ptr).length>1){e.stopImmediatePropagation();e.preventDefault();var c=cen(),d=dst(),q=cv.getBoundingClientRect(),wx=(pan[0]-q.left-ox)/sc,wy=(pan[1]-q.top-oy)/sc;sc=Math.min(5,Math.max(.4,sc*(pd>0?d/pd:1)));ox=c[0]-q.left-wx*sc;oy=c[1]-q.top-wy*sc;pan=c;pd=d;zl();sched()}});
+  cv.addEventListener("wheel",function(e){if(!e.ctrlKey)return;e.preventDefault();var q=cv.getBoundingClientRect(),px=e.clientX-q.left,py=e.clientY-q.top,wx=(px-ox)/sc,wy=(py-oy)/sc;sc=Math.min(5,Math.max(.4,sc*(e.deltaY<0?1.1:.91)));ox=px-wx*sc;oy=py-wy*sc;zl();sched()},{passive:false});
   function rel(e){delete ptr[e.pointerId];if(Object.keys(ptr).length<2)pan=null}
   cv.addEventListener("pointerup",rel);cv.addEventListener("pointercancel",rel);
   cv.addEventListener("pointerdown",function(e){e.preventDefault();fit();var p=pos(e);
@@ -488,19 +537,49 @@ function board(host,grid){
     redo=[];cur=SH.indexOf(tool)>=0?{t:tool,c:color,w:w,d:dash,f:fill,a:p,b:p}:{t:tool,c:color,w:w,pts:[p]};draw()});
   var rq=0;function sched(){if(!rq)rq=requestAnimationFrame(function(){rq=0;draw()})}
   cv.addEventListener("pointermove",function(e){if(!cur)return;e.preventDefault();var ev=e.getCoalescedEvents?e.getCoalescedEvents():[];if(!ev.length)ev=[e];ev.forEach(function(v){var p=pos(v);if(cur.pts)cur.pts.push(p);else cur.b=p});sched()});
-  function up(){if(cur){strokes.push(cur);cur=null;draw()}}
+  function say(m,ex){var p=b.querySelector(".ai");p.classList.remove("hid");p.textContent=m;if(ex){var n=document.createElement("div");n.className="exp";n.textContent=ex;p.appendChild(n)}}
+  function snap(){var a=1e9,y=1e9,c=-1e9,d=-1e9;function u(px,py,r){a=Math.min(a,px-r);y=Math.min(y,py-r);c=Math.max(c,px+r);d=Math.max(d,py+r)}
+    strokes.forEach(function(s){var r=(s.w||3)*3+8;if(s.pts)s.pts.forEach(function(p){u(p[0],p[1],r)});else{if(s.a)u(s.a[0],s.a[1],s.t=="circ"&&s.b?Math.hypot(s.b[0]-s.a[0],s.b[1]-s.a[1])+r:r+(s.s?(s.fs||12+s.w*5)*.6*s.s.length:0));if(s.b&&s.t!="circ")u(s.b[0],s.b[1],r)}});
+    if(c<a)return null;a-=16;y-=16;c+=16;d+=16;var W=c-a,H=d-y,k=Math.min(2,1600/Math.max(W,H)),w2=Math.max(1,Math.round(W*k)),h2=Math.max(1,Math.round(H*k)),L=document.createElement("canvas"),O=document.createElement("canvas");L.width=O.width=w2;L.height=O.height=h2;
+    var g=L.getContext("2d");g.scale(k,k);g.translate(-a,-y);strokes.forEach(function(s){paint(g,s)});
+    var o=O.getContext("2d"),cs=getComputedStyle(cv);o.fillStyle=cs.backgroundColor||"#fff";o.fillRect(0,0,w2,h2);
+    if(b.classList.contains("grid")){o.strokeStyle=cs.getPropertyValue("--grid")||"rgba(128,128,128,.25)";o.lineWidth=1;o.beginPath();for(var gx=Math.ceil(a/20)*20;gx<c;gx+=20){o.moveTo((gx-a)*k,0);o.lineTo((gx-a)*k,h2)}for(var gy=Math.ceil(y/20)*20;gy<d;gy+=20){o.moveTo(0,(gy-y)*k);o.lineTo(w2,(gy-y)*k)}o.stroke()}
+    o.drawImage(L,0,0);return O}
+  function saveImg(){var o=snap();if(!o){say("Daftar boʻsh: saqlash uchun avval nimadir yozing.");return}
+    o.toBlob(function(bl){if(!bl)return;var nm="daftar-"+new Date().toISOString().slice(0,16).replace(/[:T]/g,"-")+".png",f=null;try{f=new File([bl],nm,{type:"image/png"})}catch(_){}
+      if(f&&navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f],title:"Daftar"}).catch(function(){});
+      else{var a=document.createElement("a");a.href=URL.createObjectURL(bl);a.download=nm;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},4000)}
+      say("✅ Rasm saqlandi ("+nm+")")},"image/png")}
+  var busy=false;
+  function aiCheck(){var c=host._ctx;if(!c||busy)return;var o=snap();if(!o){say("Avval daftarga yechimingizni yozing.");return}
+    if(!SB_URL||SB_URL.indexOf("YOUR-")>=0){say("AI hali ulanmagan.");return}
+    busy=true;say("⏳ Tekshirilmoqda…");
+    fetch(SB_URL+"/functions/v1/ai-check",{method:"POST",headers:sbh(),body:JSON.stringify({img:o.toDataURL("image/jpeg",.85).split(",")[1],q:c.q,a:c.a})}).then(function(r){if(r.status==429)throw"limit";if(r.status==404)throw"off";if(!r.ok)throw"err"+r.status;return r.json()}).then(function(d){busy=false;say(d.text||"Javob olinmadi.","⚠️ Taxminiy tekshiruv: AI qoʻl yozuvini xato oʻqishi mumkin.")}).catch(function(e){busy=false;say(e=="limit"?"Hozir juda koʻp soʻrov. Bir ozdan keyin urinib koʻring.":e=="off"?"AI hali ulanmagan (ustoz funksiyani joylamagan).":"AI bilan aloqa xatosi ("+e+"). Qayta urinib koʻring.")})}
+  function up(){if(cur){var s=cur;strokes.push(s);cur=null;draw();if(s.t=="pen"&&clean){pq.push(s);clearTimeout(tmc);tmc=setTimeout(runClean,650)}}}
+  function sbb(s){var a=1e9,b=1e9,c=-1e9,d=-1e9;s.pts.forEach(function(p){a=Math.min(a,p[0]);b=Math.min(b,p[1]);c=Math.max(c,p[0]);d=Math.max(d,p[1])});return[a,b,c,d]}
+  function runClean(){var g=pq.filter(function(s){return strokes.indexOf(s)>=0&&s.pts.length>2}),cl=[],m=14/sc,ch=false,mk=[];pq=[];
+    g.forEach(function(s){var bb=sbb(s),mg={ss:[s],bb:bb};cl=cl.filter(function(c){if(c.bb[0]-m<=bb[2]&&bb[0]-m<=c.bb[2]&&c.bb[1]-m<=bb[3]&&bb[1]-m<=c.bb[3]){mg.ss=mg.ss.concat(c.ss);mg.bb=[Math.min(c.bb[0],mg.bb[0]),Math.min(c.bb[1],mg.bb[1]),Math.max(c.bb[2],mg.bb[2]),Math.max(c.bb[3],mg.bb[3])];return false}return true});cl.push(mg)});
+    cl.forEach(function(c){var W=c.bb[2]-c.bb[0],H=c.bb[3]-c.bb[1],big=Math.max(W,H)*sc;if(big<14||big>150||c.ss.length>3)return;
+      var r=HW.rec(c.ss.map(function(s){return s.pts}));if(!r)return;var k=r.ch,fs;
+      if(k=="−"||k=="=")fs=Math.max(W,H*2)/.6;else if(k=="x"||k=="y")fs=Math.max(H,W*1.2)/.62;else if(k=="+")fs=Math.max(W,H)/.65;else if(k=="("||k==")"||k=="/")fs=H/1.05;else fs=H/.72;
+      fs=Math.min(120,Math.max(14,fs));strokes=strokes.filter(function(s){return c.ss.indexOf(s)<0});
+      var go={t:"txt",c:c.ss[0].c,w:c.ss[0].w,a:[(c.bb[0]+c.bb[2])/2,(c.bb[1]+c.bb[3])/2],s:k,fs:fs,al:1,raw:c.ss,bb:c.bb};strokes.push(go);if(k=="−")mk.push(go);redo=[];ch=true});
+    for(var i=0;i<mk.length;i++)for(var j=i+1;j<mk.length;j++){var p=mk[i],q=mk[j];if(!p||!q)continue;var pw=p.bb[2]-p.bb[0],qw=q.bb[2]-q.bb[0],mx=Math.max(pw,qw),gap=Math.abs((p.bb[1]+p.bb[3])/2-(q.bb[1]+q.bb[3])/2);
+      if(Math.abs((p.bb[0]+p.bb[2])/2-(q.bb[0]+q.bb[2])/2)<.5*mx&&gap<1.1*mx&&Math.min(pw,qw)>.5*mx){var u=[Math.min(p.bb[0],q.bb[0]),Math.min(p.bb[1],q.bb[1]),Math.max(p.bb[2],q.bb[2]),Math.max(p.bb[3],q.bb[3])];
+        strokes=strokes.filter(function(s){return s!==p&&s!==q});strokes.push({t:"txt",c:p.c,w:p.w,a:[(u[0]+u[2])/2,(u[1]+u[3])/2],s:"=",fs:Math.min(120,Math.max(14,(u[2]-u[0])/.6)),al:1,raw:p.raw.concat(q.raw),bb:u});mk[i]=mk[j]=null;break}}
+    if(ch)draw()}
   cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",up);
   tb.addEventListener("click",function(e){var d=e.target.dataset;if(!d)return;
     if(d.t)tool=d.t;else if(d.c){color=d.c;if(tool=="e")tool="pen"}else if(d.w)w=+d.w;else if(d.s)sym=d.s;
-    else if(d.a=="u"){if(strokes.length)redo.push(strokes.pop());draw()}
+    else if(d.a=="u"){if(strokes.length){var us=strokes.pop();if(us.raw)strokes=strokes.concat(us.raw);else redo.push(us)}draw()}
     else if(d.a=="r"){if(redo.length)strokes.push(redo.pop());draw()}
     else if(d.a=="c"){strokes=[];redo=[];draw()}
     else if(d.a=="d")dash=!dash;else if(d.a=="f")fill=!fill;
     else if(d.a=="g")b.classList.toggle("grid");
-    else if(d.a=="x"){b.classList.toggle("fs");document.body.style.overflow=b.classList.contains("fs")?"hidden":"";try{if(b.classList.contains("fs")){if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen()}else if(document.fullscreenElement)document.exitFullscreen()}catch(_){}setTimeout(draw,40)}
+    else if(d.a=="s"){saveImg()}else if(d.a=="i"){aiCheck()}else if(d.a=="z"){sc=1;ox=0;oy=0;zl();draw()}else if(d.a=="k"){clean=!clean}else if(d.a=="x"){b.classList.toggle("fs");document.body.style.overflow=b.classList.contains("fs")?"hidden":"";try{if(b.classList.contains("fs")){if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen()}else if(document.fullscreenElement)document.exitFullscreen()}catch(_){}setTimeout(draw,40)}
     sync()});
   if(window.ResizeObserver)new ResizeObserver(draw).observe(cv);
-  sync();setTimeout(draw,0);return b}
+  b._dbg=function(){return strokes};sync();setTimeout(draw,0);return b}
 function tog(host,grid){if(host._b)host._b.classList.toggle("hid");else host._b=board(host,grid)}
 
 /* ---------- Savollar ---------- */
@@ -509,7 +588,7 @@ function mcQ(q,n,done){var c=el("<div class='card'><div class='lbl'>"+n+"-savol<
   q[1].forEach(function(o,j){var b=el("<button class='opt'>"+o+"</button>");os.push(b);b.onclick=function(){if(c.dataset.d)return;c.dataset.d=1;b.classList.add(j==q[2]?"ok":"bad");os[q[2]].classList.add("ok");ex.classList.remove("hid");done(j==q[2])};c.appendChild(b)});
   c.appendChild(ex);return c}
 function opQ(q,n,done){var c=el("<div class='card'><div class='lbl'><span>Savol "+n+"</span><button class='btn g'>📝 Katakli daftar</button></div><div class='q'>"+q[0]+"</div><div class='bh'></div><div class='row'><input class='in' placeholder='Javobingizni yozing' autocomplete='off'><button class='btn sb'>Yuborish</button></div><div class='res'></div></div>");
-  var bh=c.querySelector(".bh");bh._b=board(bh,true);c.querySelector(".lbl .btn").onclick=function(){tog(bh,true)};
+  var bh=c.querySelector(".bh");bh._ctx={q:String(q[0]).replace(/<[^>]+>/g," "),a:[].concat(q[1]).join(" yoki ")};c.querySelector(".lbl .btn").onclick=function(){tog(bh,true)};
   var inp=c.querySelector("input"),sb=c.querySelector(".sb"),rs=c.querySelector(".res"),ok=false;
   inp.setAttribute("inputmode","none");inp._sub=sb;inp.onfocus=inp.onclick=function(){showKb(inp)};
   sb.onclick=function(){if(ok||!inp.value.trim())return;
@@ -539,8 +618,8 @@ function render(){var a=document.getElementById("app"),D=L[S.k];a.innerHTML="";
   }else if(S.v=="calc"){calcScreen(a)
   }else if(S.v=="list"){
     a.appendChild(el("<div class='hd'><span></span><span>Darslar</span><span></span></div>"));
-    a.appendChild(el("<div class='hero'><h1>Modul 3</h1><p>Tenglama, progressiya, hosila va integral</p></div>"));
-    Object.keys(L).forEach(function(k,n){var d=L[k],p=Math.round((pcS(k,"fm")+pcS(k,"th")+pcS(k,"ts")+mash(k))/4);
+    a.appendChild(el("<div class='hero'><h1>Sinusbek maktabi · SAT</h1><p>Math + Reading & Writing · 2 oylik kurs</p></div>"));var pb=el("<div class='row' style='margin:0 0 12px'><button class='btn g'>📅 2 oylik reja va SAT tuzilishi</button></div>");pb.firstChild.onclick=function(){go("sat")};a.appendChild(pb);
+    var lastM="";Object.keys(L).forEach(function(k,n){var mm=k.split(".")[0];if(mm!=lastM){lastM=mm;if(MODS[mm])a.appendChild(el("<div class='sh'>"+MODS[mm][0]+" · "+MODS[mm][1]+"</div>"))}var d=L[k],p=Math.round((pcS(k,"fm")+pcS(k,"th")+pcS(k,"ts")+mash(k))/4);
       var c=el("<a class='lc"+(n%2==0?" r":"")+"' style='background:"+d.g+"'><b>"+k+"</b><span>"+d.d+"</span><div style='font-size:14px;margin:6px 0 10px;opacity:.95'>"+d.t+"</div>"+bar(p)+"</a>");
       c.onclick=function(){S.k=k;S.o=false;go("hub")};a.appendChild(c)});
   }else if(S.v=="prac"){
@@ -563,14 +642,14 @@ function render(){var a=document.getElementById("app"),D=L[S.k];a.innerHTML="";
     a.appendChild(el("<div class='sec'><div class='lbl' style='font-size:18px;color:var(--tx);margin:12px 0'>Yutuqlar</div><div class='hs' style='padding-bottom:12px'><div class='tile' style='flex:none;width:130px;text-align:center;background:var(--card2)'><small>Aniq</small><div style='font-size:40px'>🏅</div>★☆☆</div><div class='tile' style='flex:none;width:130px;text-align:center;background:var(--card2)'><small>Jangchi</small><div style='font-size:40px'>🛡️</div>☆☆☆</div></div></div>"));
     var s1=el("<div class='sec'></div>");s1.appendChild(mi("🎓","Oʻqituvchilarim","›","#4d5fc2"));s1.appendChild(mi("📕","Imtihon natijalari va sertifikatlar","›","#e0224f"));a.appendChild(s1);
     var s2b=el("<div class='sec'></div>"),TN=["Avto","Qorongʻi","Yorugʻ"],ap=mi("◐","Koʻrinish",TN[S.th]+" ›","#2fa56a",function(){S.th=(S.th+1)%3;var r=document.documentElement;if(S.th==0)r.removeAttribute("data-theme");else r.setAttribute("data-theme",S.th==1?"dark":"light");ap.querySelector(".mr").textContent=TN[S.th]+" ›"});
-    s2b.appendChild(ap);s2b.appendChild(mi("🌐","Til","›","#f08a24"));s2b.appendChild(mi("🧹","Kesh","127 MB ›","#e0224f"));s2b.appendChild(mi("🔒","Parol","Oʻzgartirish ›","#4d5fc2",xchp));s2b.appendChild(tg("🔊","Mashqdagi ovozlar","#5b7cf0",true));s2b.appendChild(tg("📳","Tebranish","#8a4fe0",true));a.appendChild(s2b);
+    s2b.appendChild(ap);s2b.appendChild(mi("🌐","Til / Language",LANG=="en"?"English ›":"Oʻzbekcha ›","#f08a24",function(){setLang(LANG=="en"?"uz":"en")}));s2b.appendChild(mi("🧹","Kesh","127 MB ›","#e0224f"));s2b.appendChild(mi("🔒","Parol","Oʻzgartirish ›","#4d5fc2",xchp));s2b.appendChild(tg("🔊","Mashqdagi ovozlar","#5b7cf0",true));s2b.appendChild(tg("📳","Tebranish","#8a4fe0",true));a.appendChild(s2b);
     var s3=el("<div class='sec'></div>");[["🎧","Yordam markazi","#e0224f"],["📄","Ommaviy oferta","#f08a24"],["❓","Koʻp beriladigan savollar","#8a4fe0"],["📍","Filiallar manzili","#2fa56a"]].forEach(function(t){s3.appendChild(mi(t[0],t[1],"›",t[2]))});a.appendChild(s3);
     var s4=el("<div class='sec'></div>");s4.appendChild(mi("🚪","Chiqish","›","#e0224f",xlogout));a.appendChild(s4);
     a.appendChild(el("<p style='text-align:center;color:var(--mut)'>Versiya 1.0.0</p>"));
   }else if(S.v=="hub"){
     a.appendChild(head("Modul "+S.k,function(){go("list")}));
     a.appendChild(el("<div style='text-align:center;font-weight:600;margin:-4px 0 6px'>"+D.t+"</div>"));
-    var f2=el("<div class='big' style='background:linear-gradient(135deg,#6f9bc4,#2d4c78)'><div class='star'>⭐</div><div><h2>Formulalar</h2><small>"+D.fm.length+" ta formula</small>"+bar(pc("fm"))+"</div></div>");f2.onclick=function(){S.bk=null;go("fm")};a.appendChild(f2);
+    var f2=el("<div class='big' style='background:linear-gradient(135deg,#6f9bc4,#2d4c78)'><div class='star'>⭐</div><div><h2>"+(D.vl||"Formulalar")+"</h2><small>"+D.fm.length+(D.vs||" ta formula")+"</small>"+bar(pc("fm"))+"</div></div>");f2.onclick=function(){S.bk=null;go("fm")};a.appendChild(f2);
     var v=el("<div class='vrow'><div class='vl'><span class='tag' style='align-self:flex-start'>"+(pc("th")?"Koʻrildi":"Yangi")+"</span><div><small>NAZARIYA</small><h2 style='margin:2px 0 0'>Dars va misollar</h2></div></div><div class='vr'><span>Test</span><span>"+pc("ts")+"%</span></div></div>");
     v.querySelector(".vl").onclick=function(){go("th")};v.querySelector(".vr").onclick=function(){go("ts")};a.appendChild(v);
     var m=el("<div class='big' style='background:linear-gradient(135deg,#c78ab8,#7a4a9a);margin-bottom:0;position:relative;z-index:1'><div class='star'>⭐</div><div><h2>Mashqlar</h2><small>"+D.tk.length+" ta topshiriq</small>"+bar(mash(S.k))+"</div><span style='font-size:22px'>"+(S.o?"˄":"˅")+"</span></div>");
@@ -578,7 +657,7 @@ function render(){var a=document.getElementById("app"),D=L[S.k];a.innerHTML="";
     if(S.o){var t=el("<div class='tks'></div>");D.tk.forEach(function(k,i){var c=el("<div class='tk'><span class='tag' style='background:"+LV[k[0]]+"'>"+k[0]+"</span><b>"+(i+1)+"-topshiriq</b><small>"+k[1].length+" ta savol</small>"+bar(P[S.k+"tk"+i]||0)+"</div>");c.onclick=function(){go("tk",i)};t.appendChild(c)});a.appendChild(t)}
     a.appendChild(el("<div class='hint' style='margin-top:14px'><span>💡</span><span>Haqiqiy Bluebook formatida ishlash uchun noutbuk yoki kompyuterdan foydalanish tavsiya etiladi.</span></div>"));
   }else if(S.v=="fm"){
-    a.appendChild(head("Formulalar",function(){var b=S.bk;S.bk=null;go(b||"hub")}));setP(S.k+"fm",100);
+    a.appendChild(head(D.vl||"Formulalar",function(){var b=S.bk;S.bk=null;go(b||"hub")}));setP(S.k+"fm",100);
     a.appendChild(el("<div class='card'>"+D.fm.map(function(f){return"<div class='fm'><b>"+f[0]+"</b><span>"+f[1]+"</span></div>"}).join("")+"</div>"));
   }else if(S.v=="th"){
     a.appendChild(head("Dars va misollar",function(){go("hub")}));setP(S.k+"th",100);
@@ -593,7 +672,7 @@ function render(){var a=document.getElementById("app"),D=L[S.k];a.innerHTML="";
   }else{
     var k=D.tk[S.i],ok2=0,dn2=0,n=k[1].length,sm2=el("<div class='sum'></div>");
     a.appendChild(head((S.i+1)+"-topshiriq",function(){S.o=true;go("hub")}));
-    a.appendChild(el("<div class='note'><span class='tag' style='background:"+LV[k[0]]+"'>"+k[0]+"</span> Katakli daftarda yeching, javobni oʻz klaviaturamiz bilan yozing va “Yuborish”ni bosing. Bir nechta javob boʻlsa, vergul bilan yozing.</div>"));
+    a.appendChild(el("<div class='note'><span class='tag' style='background:"+LV[k[0]]+"'>"+k[0]+"</span> Daftar kerak boʻlsa “📝 Katakli daftar” tugmasini bosing. Javobni oʻz klaviaturamiz bilan yozing va “Yuborish”ni bosing. Bir nechta javob boʻlsa, vergul bilan yozing.</div>"));
     k[1].forEach(function(q,i){var fn=q[0]=="o"?opQ:mcQ;a.appendChild(fn(q.slice(1),i+1,function(g){dn2++;xq(S.k,"tk"+S.i,i,g);if(g)ok2++;setP(S.k+"tk"+S.i,Math.round(ok2/n*100));if(dn2==n)sm2.textContent="Natija: "+ok2+" / "+n}))});a.appendChild(sm2);
   }
   var old=document.querySelector(".nav");if(old)old.remove();
@@ -956,7 +1035,153 @@ function tdoScreen(a){var t=xt(S.tid);if(!t||xlock(t)){go("task");return}
     var ok=t.a.split("|").some(function(x){return cmp(v,x.trim())}),p=xsb(SES.id,t.id)||{n:0,ok:false},n={a:v,ok:p.ok||ok,n:p.n+1,ts:Date.now()};
     XD.sb[SES.id+"|"+t.id]=n;LS.set("mu-db",XD);xput("sb/"+encodeURIComponent(SES.id+"|"+t.id),n);show(ok,n.n)};
   c.appendChild(r);c.appendChild(bt);a.appendChild(c);var s=xsb(SES.id,t.id);if(s&&s.ok)show(true,s.n)}
-SCR.adm=admScreen;SCR.task=taskScreen;SCR.tdo=tdoScreen;
+SCR.adm=admScreen;
+/* ===== SAT kursi (toʻliq: Reading & Writing + Math), 2 oylik reja, til almashtirish ===== */
+var LANG="uz";try{LANG=localStorage.getItem("mu-lang")||"uz"}catch(e){}
+function LT(u,e){return LANG=="en"?e:u}
+function setLang(l){LANG=l;try{localStorage.setItem("mu-lang",l)}catch(e){}location.reload()}
+var DICT={"Bosh sahifa":"Home","Mashq":"Practice","Vazifa":"Tasks","Qoʻshimcha dars":"Extra lesson","Chiqish":"Log out","Parol":"Password","Kesh":"Cache","Yuborish":"Submit","Yuklanmoqda…":"Loading…","✅ Toʻgʻri!":"✅ Correct!","Toʻgʻri:":"Correct:","Dars va misollar":"Lesson & examples","NAZARIYA":"THEORY","Natija":"Result","Darslar":"Lessons","Mashqdagi ovozlar":"Practice sounds","Tebranish":"Vibration","📝 Katakli daftar":"📝 Notebook","🖍 Doska":"🖍 Board","💾 Saqlash":"💾 Save","🤖 AI tekshirsin":"🤖 AI check","✨ Tuzatish":"✨ Auto-clean","⤢ Butun ekran":"⤢ Fullscreen","⤡ Yopish":"⤡ Close","Qoʻshish":"Add","Talabalar":"Students","Natijalar":"Results","Vazifalar":"Tasks","Kirish":"Log in","Login":"Login"};
+function trNode(n){if(n.nodeType==3){var s=n.nodeValue,q=s.trim();if(q&&DICT[q])n.nodeValue=s.replace(q,DICT[q]);else{var m=/^(\d+)-savol$/.exec(q);if(m)n.nodeValue=s.replace(q,"Question "+m[1])}}else if(n.nodeType==1&&!/^(SCRIPT|STYLE|TEXTAREA|INPUT)$/.test(n.tagName))for(var i=0;i<n.childNodes.length;i++)trNode(n.childNodes[i])}
+if(LANG=="en"&&window.MutationObserver){new MutationObserver(function(ms){ms.forEach(function(m){if(m.type=="characterData")trNode(m.target);else m.addedNodes.forEach(trNode)})}).observe(document.body,{childList:true,subtree:true,characterData:true});trNode(document.body)}
+var PLAN=[
+ [["Diagnostika (Bluebook Practice Test 1) + chiziqli tenglamalar","Diagnostic (Bluebook Practice Test 1) + linear equations"],["Gap chegaralari: nuqta, nuqtali vergul, bogʻlovchi","Sentence boundaries: period, semicolon, conjunction"]],
+ [["Sistemalar va tengsizliklar","Systems and inequalities"],["Kelishuv: ega–kesim, olmosh, egalik","Agreement: subject–verb, pronouns, possessives"]],
+ [["Kvadrat tenglama va koʻrsatkichli funksiya","Quadratics and exponential functions"],["Soʻz maʼnosi (Words in Context)","Words in Context"]],
+ [["Funksiyalar va chiziqsiz sistemalar","Functions and nonlinear systems"],["Matn tuzilishi va maqsadi","Text structure and purpose"]],
+ [["Nisbat, foiz, statistika","Ratios, percent, statistics"],["Asosiy gʻoya va xulosa chiqarish","Central ideas and inferences"]],
+ [["Geometriya va trigonometriya","Geometry and trigonometry"],["Dalil: matn va jadval/grafik","Evidence: text and data"]],
+ [["Barcha Math mavzulari: aralash mashq","Math mixed review"],["Bogʻlovchi soʻzlar va sintez + 2-toʻliq test (Bluebook)","Transitions and synthesis + Full Practice Test 2 (Bluebook)"]],
+ [["Zaif mavzularni qayta ishlash","Re-drill weak topics"],["3-toʻliq test, vaqt strategiyasi, imtihon kuni rejasi","Full Practice Test 3, pacing strategy, test-day plan"]]];
+var SATD=[
+{id:"R1",d:"R",u:"Craft & Structure: soʻz maʼnosi va maqsad",e:"Craft & Structure",
+thu:"Gapdagi soʻz maʼnosi: butun gapni oʻqing, oʻzingiz soʻz taxmin qiling, keyin variantlarni yoʻqoting. although, because, however kabi ishoralarga eʼtibor bering. Maqsad savolida muallif matnda nima qilayotganini aniqlang.",
+the:"Words in context: read the whole sentence, predict a word, then eliminate. Watch clue words (although, because, however). For purpose questions, decide what the author is doing in the text.",
+q:[["Although the critic’s review was largely ______, it did praise the film’s soundtrack.",["favorable","critical","enthusiastic","lengthy"],1,["‘Although’ signals contrast with the praise, so the review was mostly negative: critical.","‘Although’ praise bilan ziddiyatni bildiradi, demak sharh asosan salbiy: critical."]],
+["The scientist’s ______ approach—testing every claim twice before publishing—earned her a reputation for reliability.",["careless","meticulous","hasty","secretive"],1,["Testing everything twice shows great care: meticulous.","Har narsani ikki marta tekshirish juda ehtiyotkorlik: meticulous."]],
+["Because the desert plant can survive months without rain, botanists describe it as remarkably ______.",["fragile","resilient","decorative","common"],1,["Surviving long droughts means it recovers from hardship: resilient.","Uzoq qurgʻoqchilikka dosh berish: resilient."]],
+["A historian first describes the common belief that the printing press instantly ended hand-copied books, then explains that scribes kept working for generations. What is the main purpose of the text?",["To challenge a common belief about the printing press","To praise early scribes","To explain how printing presses work","To argue that books should be hand-copied"],0,["The text presents a belief and then corrects it.","Matn avval ommabop fikrni keltirib, keyin uni rad etadi."]],
+["The mayor’s response was deliberately ______: she neither confirmed nor denied the rumor.",["ambiguous","emphatic","cheerful","hostile"],0,["Neither confirming nor denying is intentionally unclear: ambiguous.","Tasdiqlamaslik va rad etmaslik: ataylab noaniq, ambiguous."]]]},
+{id:"R2",d:"R",u:"Information & Ideas: asosiy gʻoya va dalil",e:"Information & Ideas",
+thu:"Matnni faol oʻqing: asosiy gʻoyani toping, har bir variantni matn bilan solishtiring. Toʻgʻri javob har doim matn bilan isbotlanadi, tashqi bilim bilan emas. Jadval savollarida raqamlarni aniq solishtiring.",
+the:"Read actively: find the central idea, then check each option against the text. The correct answer is always supported by the text, never by outside knowledge. For tables, compare the exact numbers.",
+q:[["Researchers tracked 200 honeybee colonies for two years. Colonies near diverse wildflower meadows produced more honey and lost fewer bees over winter than colonies near single-crop farmland. Which finding is best supported?",["Wildflower diversity may support healthier, more productive colonies.","Honeybees avoid farmland.","Single-crop farms kill bees.","Honey production depends only on winter."],0,["The data link diverse meadows with better outcomes; the other options overreach.","Ma’lumotlar xilma-xil o‘tloqlarni yaxshi natija bilan bog‘laydi; qolganlari ortiqcha da’vo."]],
+["Fossils of a plant species appear only in rock layers from a brief warm period, and in no older or younger layers. Which choice most logically completes the text? ‘It is likely that the species ______.’",["thrived only under warm conditions during that period","was never alive","migrated to the ocean","caused the warm period"],0,["Only the warm-period link is supported by the evidence.","Faqat iliq davrga bogʻliqlik dalil bilan isbotlanadi."]],
+["Though often dismissed as mere decoration, the intricate patterns on Zapotec pottery encoded calendar information, suggesting that visual design served as a form of record-keeping. What is the main idea?",["Zapotec pottery patterns carried calendar information.","Zapotec pottery was purely decorative.","Calendars were invented by potters.","Record-keeping is unrelated to design."],0,["The text says the patterns encoded calendar information.","Matn naqshlarda kalendar maʼlumoti borligini aytadi."]],
+["A table shows the percent of students who read daily: Grade 9, 38%; Grade 10, 31%; Grade 11, 27%; Grade 12, 22%. Which claim is supported?",["The percentage decreased with each higher grade.","Grade 12 had the most readers.","Grade 9 read less than Grade 10.","The percentages stayed constant."],0,["38 > 31 > 27 > 22 decreases every grade.","38 > 31 > 27 > 22, har sinfda kamayadi."]],
+["A student claims urban green roofs reduce summer building temperatures. Which finding would most directly support the claim?",["Buildings with green roofs averaged 3°C cooler in July than similar buildings with ordinary roofs.","Green roofs are popular in Europe.","Green roof plants require watering.","Ordinary roofs are cheaper to install."],0,["Only a temperature comparison tests the claim.","Faqat harorat taqqoslashi da’voni tekshiradi."]]]},
+{id:"R3",d:"R",u:"Standard English Conventions: grammatika",e:"Standard English Conventions",
+thu:"Chegaralar: ikkita toʻliq gap nuqta, nuqtali vergul yoki vergul+bogʻlovchi bilan ajratiladi, yolgʻiz vergul xato. Ega–kesim kelishuvi: ega va kesim orasidagi soʻzlarga eʼtibor bermang. its = uniki, it’s = it is.",
+the:"Boundaries: two complete sentences need a period, a semicolon, or a comma + conjunction; a comma alone is a splice. Subject–verb agreement: ignore words between subject and verb. its = possessive, it’s = it is.",
+q:[["The collection of rare coins ______ displayed in the museum’s east wing.",["are","is","were","have been"],1,["The subject is ‘collection’ (singular), not ‘coins’.","Ega ‘collection’ (birlik), ‘coins’ emas."]],
+["The committee reviewed the proposal ______ it requested more data.",["proposal, it","proposal; it","proposal it","proposal, and, it"],1,["Two complete sentences are joined by a semicolon.","Ikki toʻliq gap nuqtali vergul bilan ulanadi."]],
+["The company announced that ______ new headquarters would open next year.",["its","it’s","their’s","its’"],0,["The possessive form has no apostrophe: its.","Egalik shaklida apostrof yoʻq: its."]],
+["Neither the coach nor the players ______ satisfied with the result.",["was","were","is","has been"],1,["The verb agrees with the nearer subject, ‘players’.","Kesim yaqin egaga (‘players’) moslashadi."]],
+["Maria, who studies astronomy______ plans to build her own telescope.",[", ",";",":","(no punctuation)"],0,["A non-essential clause needs a closing comma.","Qoʻshimcha izohni yopuvchi vergul kerak."]]]},
+{id:"R4",d:"R",u:"Expression of Ideas: bogʻlovchilar va sintez",e:"Expression of Ideas",
+thu:"Bogʻlovchi soʻz mantiqiy aloqaga mos boʻlsin: ziddiyat – however; qoʻshish – moreover; sabab-natija – as a result; misol – for instance. Sintez savollarida faqat berilgan yozuvlardan foydalanib, maqsadga mos gapni tanlang.",
+the:"Transitions must match the logical relationship: contrast – however; addition – moreover; result – as a result; example – for instance. For rhetorical synthesis, pick the sentence that achieves the stated goal using only the notes.",
+q:[["The new bus route cut commute times by ten minutes. ______, ridership rose by 15 percent.",["However","As a result","Nevertheless","In contrast"],1,["The second sentence is a consequence.","Ikkinchi gap birinchisining natijasi."]],
+["Many people think octopuses are solitary. ______ recent studies show some species gather in groups of dozens.",["Therefore","For example","However","Similarly"],2,["The studies contradict the belief: contrast.","Tadqiqotlar fikrga zid: ziddiyat, however."]],
+["Honey never spoils. ______, archaeologists found edible honey in ancient Egyptian tombs.",["For instance","By contrast","Otherwise","Instead"],0,["The tomb honey is an example of the claim.","Qabrdagi asal da’voga misol."]],
+["Notes: • The Atacama Desert is in Chile. • It is one of the driest places on Earth. • Some weather stations there have never recorded rain. Goal: introduce the desert to readers unfamiliar with it.",["The Atacama Desert, located in Chile, is one of the driest places on Earth.","Some weather stations have never recorded rain.","Chile has many deserts.","Rain is rare in deserts."],0,["It names the place, its location, and its key feature.","Joy, joylashuv va asosiy xususiyatni beradi."]],
+["Which choice most effectively combines the sentences? ‘The lab opened in 2019. It studies coral reefs.’",["Opened in 2019, the lab studies coral reefs.","The lab opened in 2019, and it was studying, coral reefs.","The lab, 2019 opened, studies coral reefs.","Opened in 2019 the lab it studies coral reefs."],0,["Option A is concise and grammatical.","A varianti qisqa va grammatik toʻgʻri."]]]},
+{id:"M1",d:"M",u:"Algebra: chiziqli tenglama, sistema, tengsizlik",e:"Algebra",
+thu:"Tenglamada oʻzgaruvchini ajrating, ikki tomonga bir xil amal qiling. Sistema: oʻrniga qoʻyish yoki qoʻshish usuli. Burchak koeffitsiyenti m = (y₂−y₁)/(x₂−x₁), y = mx + b. Soʻzli masalada avval oʻzgaruvchini belgilang.",
+the:"Isolate the variable; do the same to both sides. Systems: substitution or elimination. Slope m = (y₂−y₁)/(x₂−x₁); y = mx + b. In word problems, define variables first.",
+q:[["If 3x + 7 = 25, what is the value of x?",["4","6","8","10"],1,["3x = 18, so x = 6.","3x = 18, x = 6."]],
+["x + y = 10 and x − y = 4. What is the value of x?",["3","6","7","14"],2,["Add the equations: 2x = 14, so x = 7.","Tenglamalarni qoʻshing: 2x = 14, x = 7."]],
+["A gym charges a $40 sign-up fee plus $25 per month. Which expression gives the total cost after m months?",["40m + 25","25m + 40","65m","40 + 25 + m"],1,["Monthly cost times months, plus the one-time fee.","Oylik toʻlov × oy + bir martalik toʻlov."]],
+["What is the slope of the line through (1, 3) and (5, 11)?",["1","2","3","4"],1,["(11 − 3)/(5 − 1) = 8/4 = 2.","(11−3)/(5−1) = 2."]],
+["Which values of x satisfy 2x − 5 > 9?",["x > 2","x > 7","x < 7","x > 14"],1,["2x > 14, so x > 7.","2x > 14, x > 7."]]]},
+{id:"M2",d:"M",u:"Advanced Math: kvadrat tenglama, funksiya, daraja",e:"Advanced Math",
+thu:"Kvadrat tenglama: koʻpaytuvchilarga ajrating yoki x = (−b ± √(b²−4ac))/(2a). Uchi shakli: y = a(x−h)² + k, uchi (h, k). Koʻrsatkichli oʻsish: y = a·bˣ, b > 1. f(g(x)) da ichkaridan boshlang.",
+the:"Quadratics: factor or use x = (−b ± √(b²−4ac))/(2a). Vertex form: y = a(x−h)² + k with vertex (h, k). Exponential growth: y = a·bˣ with b > 1. For f(g(x)), work from the inside out.",
+q:[["What are the solutions to x² − 5x + 6 = 0?",["1 and 6","2 and 3","−2 and −3","5 and 1"],1,["(x − 2)(x − 3) = 0.","(x−2)(x−3) = 0."]],
+["If f(x) = 2x² − 3, what is f(4)?",["29","13","5","61"],0,["2(16) − 3 = 29.","2·16 − 3 = 29."]],
+["A bacteria population starts at 50 and doubles every hour. Which function gives the population after t hours?",["50 + 2t","50 · 2ᵗ","2 · 50ᵗ","100t"],1,["Start value times 2 for each hour: 50·2ᵗ.","Boshlangʻich qiymat × har soatda 2 marta."]],
+["What is the vertex of y = (x − 3)² + 4?",["(−3, 4)","(3, −4)","(3, 4)","(4, 3)"],2,["Vertex form gives (h, k) = (3, 4).","Uchi shaklidan (h, k) = (3, 4)."]],
+["If x² = 49 and x < 0, what is the value of x³?",["−343","343","−21","21"],0,["x = −7, so x³ = −343.","x = −7, x³ = −343."]]]},
+{id:"M3",d:"M",u:"Problem-Solving & Data Analysis: foiz, nisbat, statistika",e:"Problem-Solving & Data Analysis",
+thu:"Foiz oʻzgarishi = (yangi − eski)/eski × 100. Nisbat: proporsiya tuzing. Oʻrtacha = yigʻindi/soni; mediana = tartiblangan qatorning oʻrtasi. Ehtimollik = qulay/barcha. Birliklarni tekshiring.",
+the:"Percent change = (new − old)/old × 100. Ratios: set up a proportion. Mean = sum/count; median = middle value of the ordered list. Probability = favorable/total. Check units.",
+q:[["A jacket’s price rose from $80 to $100. What is the percent increase?",["20%","25%","80%","125%"],1,["(100 − 80)/80 = 25%.","(100−80)/80 = 25%."]],
+["What is the mean of 4, 8, 9, and 15?",["8","9","9.5","36"],1,["36 ÷ 4 = 9.","36 ÷ 4 = 9."]],
+["A bag has 3 red, 5 blue, and 2 green marbles. What is the probability of drawing a blue marble?",["1/5","3/10","1/2","5/3"],2,["5 blue out of 10 total = 1/2.","10 tadan 5 tasi ko‘k = 1/2."]],
+["If 6 notebooks cost $15, how much do 10 notebooks cost at the same rate?",["$20","$22.50","$25","$30"],2,["$15 ÷ 6 = $2.50 each; × 10 = $25.","15 ÷ 6 = 2.5; × 10 = 25."]],
+["What is the median of 3, 12, 7, 9, and 20?",["7","9","10.2","12"],1,["Order: 3, 7, 9, 12, 20. The middle is 9.","Tartib: 3, 7, 9, 12, 20. Oʻrtasi 9."]]]},
+{id:"M4",d:"M",u:"Geometry & Trigonometry: uchburchak, aylana, trigonometriya",e:"Geometry & Trigonometry",
+thu:"Toʻgʻri burchakli uchburchak: a² + b² = c². sin = qarshi/gipotenuza, cos = yondosh/gipotenuza. Doira yuzi πr², uzunligi 2πr. Maxsus uchburchaklar: 30-60-90 (1:√3:2), 45-45-90 (1:1:√2). Uchburchak burchaklari yigʻindisi 180°.",
+the:"Right triangles: a² + b² = c². sin = opposite/hypotenuse, cos = adjacent/hypotenuse. Circle area πr², circumference 2πr. Special triangles: 30-60-90 (1:√3:2), 45-45-90 (1:1:√2). Triangle angles sum to 180°.",
+q:[["A right triangle has legs of length 6 and 8. What is the length of its hypotenuse?",["10","12","14","48"],0,["√(36 + 64) = √100 = 10.","√(36+64) = 10."]],
+["What is the area of a circle with diameter 10?",["10π","25π","50π","100π"],1,["Radius 5, so area = π(5²) = 25π.","Radius 5, yuza = 25π."]],
+["In a right triangle, angle θ is acute and sin θ = 3/5. What is cos θ?",["3/4","4/5","5/4","5/3"],1,["The sides are 3, 4, 5, so cos θ = 4/5.","Tomonlar 3, 4, 5: cos θ = 4/5."]],
+["Two angles of a triangle measure 50° and 65°. What is the third angle?",["55°","65°","75°","115°"],1,["180 − 115 = 65.","180 − 115 = 65."]],
+["A square has a diagonal of length 6√2. What is the length of one side?",["3","6","6√2","12"],1,["Side = diagonal ÷ √2 = 6.","Tomon = diagonal ÷ √2 = 6."]]]}];
+function satScreen(a){S.pw=S.pw==null?-1:S.pw;
+  a.appendChild(head(LT("2 oylik SAT reja","8-week SAT plan"),function(){go("list")}));
+  var lb=el("<div class='row' style='margin-bottom:10px'><button class='btn g'>🌐 "+(LANG=="en"?"English → Oʻzbekcha":"Oʻzbekcha → English")+"</button></div>");lb.firstChild.onclick=function(){setLang(LANG=="en"?"uz":"en")};a.appendChild(lb);
+  a.appendChild(el("<div class='card'><div class='lbl'>"+LT("SAT TUZILISHI","SAT FORMAT")+"</div><p style='margin:4px 0'><b>Reading & Writing:</b> 54 "+LT("savol","questions")+" · 64 min (2 × 27, 32 min)<br><b>Math:</b> 44 "+LT("savol","questions")+" · 70 min (2 × 22, 35 min)<br>"+LT("Jami 2 soat 14 daqiqa · har boʻlim 200–800 ball · ikkinchi modul birinchisining natijasiga moslashadi","Total 2 h 14 min · each section 200–800 · the second module adapts to your first-module result")+"</p></div>"));
+  PLAN.forEach(function(w,i){var op=S.pw==i,c=el("<div class='card' style='cursor:pointer'><div class='lbl'><span>"+LT("Hafta ","Week ")+(i+1)+"</span><span>"+(op?"▲":"▼")+"</span></div><b>Math:</b> "+esc(LT(w[0][0],w[0][1]))+"<br><b>R&W:</b> "+esc(LT(w[1][0],w[1][1]))+"</div>");
+    if(op)c.appendChild(el("<div class='exp'>"+LT("Dushanba–Juma: kuniga ~2 soat (1 soat Math + 1 soat R&W), xatolar daftari. Shanba: bitta boʻlim yoki toʻliq test vaqt bilan. Yakshanba: dam. Mavzular: Darslar → Modul 6 (R&W) va Modul 7 (Math).","Mon–Fri: ~2 h a day (1 h Math + 1 h R&W) plus a mistake log. Saturday: one timed section or a full test. Sunday: rest. Topics: Lessons → Module 6 (R&W) and Module 7 (Math).")+"</div>"));
+    c.onclick=function(){S.pw=op?-1:i;render()};a.appendChild(c)});
+  a.appendChild(el("<div class='card'><div class='lbl'>"+LT("RASMIY BEPUL MANBALAR","OFFICIAL FREE RESOURCES")+"</div><p style='margin:4px 0'>"+LT("Asl SAT savollari College Board mulki, shuning uchun ularni koʻchirmadik; darslardagi savollar asl, SAT uslubida yozilgan. Rasmiy mashq uchun: ","Real SAT questions are copyrighted by College Board, so we did not copy them; the lesson questions are original, in SAT style. For official practice: ")+"<b>Bluebook</b> ("+LT("toʻliq adaptiv testlar","full adaptive tests")+"), <b>Khan Academy</b> "+LT("rasmiy SAT kursi","official SAT course")+", <b>SAT Suite Question Bank</b>. <a href='https://satsuite.collegeboard.org' target='_blank' rel='noopener' style='color:var(--acc)'>satsuite.collegeboard.org</a></p></div>"))}
+SCR.sat=satScreen;
+/* ---- SAT darslari eski uslubda: Modul 6 (Reading & Writing, lugʻat bilan) va Modul 7 (Math, doska bilan) ---- */
+GR["6"]="linear-gradient(135deg,#c2410c,#7c2d12)";GR["7"]="linear-gradient(135deg,#0f766e,#134e4a)";
+MODS["6"]=["Modul 6","SAT Reading & Writing","Lugʻat, matn tahlili, grammatika, bogʻlovchilar"];MODS["7"]=["Modul 7","SAT Math","Algebra, funksiyalar, maʼlumotlar tahlili, geometriya"];
+var SATX={
+"6.1":{id:"R1",lbl:["Lugʻat"," ta soʻz"],
+fm:[["ambiguous","noaniq, ikki maʼnoli"],["meticulous","juda puxta, ehtiyotkor"],["resilient","chidamli, tez tiklanuvchi"],["candid","ochiq, samimiy"],["reluctant","istaksiz"],["skeptical","shubhalanuvchi"],["pragmatic","amaliy, real fikrlaydigan"],["obscure","noaniq; kam tanilgan"],["mitigate","yumshatmoq, kamaytirmoq"],["undermine","putur yetkazmoq"],["advocate","himoya qilmoq; tarafdor"],["innovative","yangilikka boy"],["tentative","vaqtinchalik, noaniq"],["inevitable","muqarrar"],["abundant","koʻp, moʻl"],["scarce","kam uchraydigan"],["trivial","ahamiyatsiz"],["profound","chuqur"],["verify","tasdiqlamoq"],["inhibit","toʻsqinlik qilmoq"],["pioneering","yoʻl ochuvchi"],["conventional","anʼanaviy"],["diminish","kamaytirmoq"],["coherent","izchil, mantiqli"]],
+ex:[["The data were ______, so the team repeated the test. (conclusive / inconclusive)",["‘so the team repeated’ ⇒ results were not decisive"],"inconclusive"],["Despite the plan’s flaws, she ______ it as the only practical option. (rejected / advocated)",["‘Despite flaws’ + ‘only option’ ⇒ she supported it"],"advocated"],["The experiment, though small, was ______: it opened a new field.",["‘opened a new field’ ⇒ first of its kind"],"pioneering"]],
+a:[M("The speaker’s ______ praise made it clear she meant every word.",["sincere","reluctant","sarcastic","vague"],0,"Meant every word ⇒ sincere."),M("The rare orchid is ______ in this region; few botanists have ever seen one.",["abundant","scarce","trivial","coherent"],1,"Few have seen it ⇒ scarce."),M("Wearing a seatbelt can ______ the risk of injury.",["mitigate","inhibit","undermine","advocate"],0,"Reduce risk ⇒ mitigate."),M("After weeks of rain, a flood seemed ______.",["tentative","inevitable","obscure","trivial"],1,"Weeks of rain ⇒ a flood was bound to happen.")],
+b:[M("The senator’s ______ comments suggested she had not yet decided how to vote.",["tentative","profound","conventional","pioneering"],0,"Not yet decided ⇒ tentative."),M("Critics argued the policy would ______ the very goals it was meant to achieve.",["verify","undermine","advocate","mitigate"],1,"Work against its own goals ⇒ undermine."),M("Her argument was so ______ that even skeptics found each step followed from the last.",["coherent","obscure","trivial","reluctant"],0,"Logical flow ⇒ coherent."),M("Rather than follow ______ methods, the chef invented techniques of her own.",["conventional","candid","scarce","tentative"],0,"Invented her own ⇒ not conventional.")],
+c:[M("The ancient text is so ______ that scholars still disagree about what several passages mean.",["obscure","coherent","candid","abundant"],0,"Disagreement about meaning ⇒ obscure."),M("Some historians view the treaty as a ______ turning point, reshaping borders for a century, while others see only minor change.",["trivial","profound","tentative","scarce"],1,"Reshaping for a century ⇒ profound."),M("‘Unlike her colleagues, who accepted the findings at face value, Dr. Rao remained ______, replicating the study herself.’",["skeptical","gullible","indifferent","enthusiastic"],0,"Replicating it herself ⇒ doubtful: skeptical.")]},
+"6.2":{id:"R2",lbl:["Atamalar"," ta atama"],
+fm:[["claim","daʼvo, fikr"],["evidence","dalil"],["infer","xulosa chiqarmoq"],["central idea","asosiy gʻoya"],["counterclaim","qarshi daʼvo"],["hypothesis","gipoteza, taxmin"],["correlation","bogʻliqlik (sabab emas)"],["causation","sabab–oqibat"],["sample","tanlanma"],["trend","tendensiya"],["support","qoʻllab-quvvatlamoq"],["weaken","zaiflashtirmoq"],["most logically completes","mantiqan toʻldiradi"],["according to the text","matnga koʻra"],["best illustrates","eng yaxshi misol boʻladi"],["data","maʼlumotlar"]],
+ex:[["‘Lakes warmed 2°C over 30 years while fish catches fell 20%.’ Claim: warming may reduce catches. Is it supported?",["Two trends occur together ⇒ consistent with the claim","But it is correlation, not proof"],"Yes, as a possibility"],["Central idea of: ‘Urban gardens supply food, cool city air, and bring neighbors together’?",["Find what all details share"],"Urban gardens have several benefits"],["Books read: A 12, B 18, C 9. Who read the most?",["Compare numbers: 18 is largest"],"B"]],
+a:[M("‘The museum’s attendance doubled after it made Sunday admission free.’ Which claim is best supported?",["Free admission may have increased attendance.","Sunday is the busiest day for all museums.","The museum became more famous.","Attendance will keep doubling."],0,"Only the first stays within the text."),M("‘Bats locate prey using echoes; moths have evolved ears that detect bat calls.’ What does the text suggest?",["Moths can sense bats’ echolocation.","Bats cannot see.","Moths hunt bats.","Bats ignore moths."],0,"Ears detecting bat calls ⇒ moths sense echolocation."),M("Average daily steps: Mon 6,000; Tue 8,000; Wed 7,000. Which day had the most?",["Monday","Tuesday","Wednesday","All equal"],1,"8,000 is the largest."),M("A scientist claims plants grow faster in blue light. Which finding most directly supports it?",["Plants under blue light grew taller than identical plants under white light.","Blue is a popular color.","Plants need water.","Red light is cheaper."],0,"A direct comparison of growth.")],
+b:[M("‘Sales of electric bikes rose 40% in cities with new bike lanes, but only 5% in cities without.’ Which conclusion is most reasonable?",["Bike lanes may encourage electric-bike purchases.","Bike lanes cause all bike sales.","Cities without lanes dislike bikes.","Electric bikes are cheaper than cars."],0,"‘May encourage’ matches a correlation."),M("‘Although she admired the poem’s imagery, the critic found its structure confusing.’ What is the critic’s overall view?",["Mixed: praise for imagery, criticism of structure","Completely positive","Completely negative","Unrelated to the poem"],0,"‘Although’ signals a mixed view."),M("Which finding would most WEAKEN the claim that a new fertilizer increased corn yield?",["Fields without fertilizer produced the same yield.","Farmers liked the fertilizer.","The fertilizer is expensive.","Corn is a common crop."],0,"Same yield without fertilizer undermines it."),M("A library’s monthly visitors: Jan 300, Feb 320, Mar 410, Apr 500. Which statement is accurate?",["Visitors increased every month.","Visitors fell in March.","February had the most visitors.","Visitors stayed constant."],0,"300 < 320 < 410 < 500.")],
+c:[M("‘Tree rings were narrowest in 1816, the year after a massive volcanic eruption cooled global temperatures.’ This suggests that ______.",["cooler temperatures may have slowed tree growth","trees stopped existing in 1816","volcanoes create tree rings","rings are widest in cold years"],0,"Narrow rings after cooling ⇒ slowed growth."),M("‘Participants who slept 8 hours scored 12% higher on memory tests than those who slept 5 hours.’ A student says sleep causes better memory. Best critique?",["The data show a link but do not prove other factors were controlled.","The test was too short.","Memory cannot be measured.","Eight hours is too long."],0,"Link versus causation."),M("‘Unlike earlier theories, the new model predicts that the comet will brighten, not fade.’ What does the text mainly contrast?",["Predictions of the new model and earlier theories","Two comets","Day and night sky","Telescope types"],0,"‘Unlike earlier theories’.")]},
+"6.3":{id:"R3",lbl:["Qoidalar"," ta qoida"],
+fm:[[". ; , and","Ikki toʻliq gap: The rain stopped; we left."],["Comma splice ✗","The rain stopped, we left. (xato)"],["Subject–verb","The box of pens is on the desk."],["its / it’s","its = uniki; it’s = it is"],["their / there / they’re","uniki / u yerda / they are"],["who / whom / whose","ega / toʻldiruvchi / kimning"],["Apostrophe","the dog’s bone; the dogs’ bones"],["Colon :","Toʻliq gapdan keyin roʻyxat/izoh"],["Nonessential comma","My sister, who lives in Paris, called."],["Parallel structure","She likes reading, writing, and drawing."]],
+ex:[["The team ______ practicing. (is / are)",["‘team’ is singular"],"is"],["The lab closed___ the experiment continued at home. (, but / but)",["Two full sentences + conjunction need a comma"],", but"],["Neither of the students ______ ready. (was / were)",["‘Neither’ is singular"],"was"]],
+a:[M("Each of the students ______ a laptop.",["have","has","are","were having"],1,"‘Each’ is singular."),M("The ______ toys were scattered across the floor.",["childrens","children’s","childrens’","child’s"],1,"Plural ‘children’ + ’s."),M("She enjoys hiking, swimming, and ______.",["to bike","biking","bike","bikes"],1,"Parallel -ing forms."),M("______ going to the game with us?",["Who’s","Whose","Who","Whos"],0,"Who’s = who is.")],
+b:[M("The results of the survey ______ surprising to the researchers.",["was","were","is","has been"],1,"The subject is ‘results’ (plural)."),M("The author, ______ novels have won awards, will visit our school.",["who","whom","whose","which"],2,"Possessive: whose novels."),M("The storm damaged the roof ______ the family moved into a hotel.",["so",", so","; so",", however"],1,"Two clauses: comma + conjunction."),M("Which sentence is correct?",["Its a long road, and it’s end is unclear.","It’s a long road, and its end is unclear.","Its a long road, and its’ end is unclear.","It’s a long road, and it’s end is unclear."],1,"It’s = it is; its = possessive.")],
+c:[M("The list of required materials ______ on the teacher’s desk.",["are","is","were","have been"],1,"The subject is ‘list’."),M("Not only the manager but also the employees ______ invited.",["was","were","is","has been"],1,"Verb agrees with the nearer subject ‘employees’."),M("Which choice is punctuated correctly? ‘The recipe requires three ingredients flour, sugar, and eggs.’",["ingredients: flour, sugar, and eggs.","ingredients; flour, sugar, and eggs.","ingredients, flour sugar and eggs.","ingredients flour, sugar, and eggs."],0,"A colon introduces a list after a complete sentence.")]},
+"6.4":{id:"R4",lbl:["Bogʻlovchilar"," ta soʻz"],
+fm:[["however","lekin (ziddiyat)"],["nevertheless","shunga qaramay"],["in contrast","aksincha"],["moreover","bundan tashqari"],["furthermore","yana"],["similarly","xuddi shunday"],["therefore","shuning uchun"],["as a result","natijada"],["consequently","oqibatda"],["for example","masalan"],["for instance","masalan"],["in fact","aslida"],["meanwhile","shu orada"],["finally","nihoyat"],["otherwise","aks holda"],["instead","oʻrniga"]],
+ex:[["The soup was cold. ______, she ate it anyway. (However / Therefore)",["Unexpected action after a problem ⇒ contrast"],"However"],["He trained daily. ______, he won the race. (As a result / Nevertheless)",["Training led to winning"],"As a result"],["Many birds migrate. ______, the arctic tern flies 70,000 km a year. (For example / However)",["The tern is one case of the claim"],"For example"]],
+a:[M("Ice is less dense than water. ______, it floats.",["Therefore","However","Instead","Meanwhile"],0,"Cause → effect."),M("She loves math. ______, she dislikes geometry.",["Moreover","However","Therefore","Similarly"],1,"Contrast."),M("The park is clean. ______, it has many trees.",["Moreover","However","Otherwise","Nevertheless"],0,"Addition."),M("Take notes now. ______, you will forget the details.",["Otherwise","Moreover","For example","Similarly"],0,"Consequence if you do not.")],
+b:[M("Solar power is growing quickly. ______, it still supplies a small share of global energy.",["Consequently","Nevertheless","Similarly","For instance"],1,"Contrast."),M("Which is the most concise? ",["He was late because of traffic.","The reason he was late is because of the traffic.","Being late was the reason for the traffic.","He was late, the reason, traffic."],0,"Concise and clear."),M("Which sentence best combines: ‘The bridge is old. It is still safe.’",["Although the bridge is old, it is still safe.","The bridge is old, it is still safe.","The bridge, old, safe still.","Old the bridge is and safe."],0,"Subordination fixes the splice."),M("Notes: • Bees pollinate crops. • One-third of food depends on pollination. Goal: emphasize bees’ importance to food supply.",["Because bees pollinate crops, about one-third of our food depends on them.","Bees are insects.","Pollination happens in spring.","Crops grow in fields."],0,"Uses both notes toward the goal.")],
+c:[M("The study found no effect. ______, the authors recommend more research.",["Even so","For example","Similarly","Therefore, because"],0,"Contrast with ‘no effect’: even so."),M("Which choice best maintains a formal tone?",["The results were inconclusive.","The results were kinda meh.","Results? Not great.","The results were, like, unclear."],0,"Formal register."),M("Notes: • The Silk Road linked China and Europe. • It carried silk, spices, and ideas. Goal: explain its importance to students.",["The Silk Road linked China and Europe, carrying not only silk and spices but also ideas.","The Silk Road was long.","Silk is a fabric.","Europe is a continent."],0,"Combines both notes.")]},
+"7.1":{id:"M1",lbl:["Formulalar"," ta formula"],
+fm:[["y = mx + b","toʻgʻri chiziq tenglamasi"],["m = (y₂−y₁)/(x₂−x₁)","burchak koeffitsiyenti"],["m₁ = m₂","parallel chiziqlar"],["m₁·m₂ = −1","perpendikulyar chiziqlar"],["Substitution / Elimination","sistemani yechish usullari"],["Inequality · (−)","manfiy songa koʻpaytirsa belgi almashadi"],["Bir xil m, har xil b","yechimi yoʻq (parallel)"],["Ustma-ust chiziqlar","cheksiz koʻp yechim"]],
+ex:[["3x + 7 = 25",["3x = 18"],"x = 6"],["x + y = 10, x − y = 4",["Qoʻshamiz: 2x = 14","x = 7, y = 3"],"x = 7, y = 3"],["−2x + 3 ≥ 11",["−2x ≥ 8","−2 ga boʻlamiz va belgini almashtiramiz"],"x ≤ −4"]],
+a:[O("5x − 3 = 17 da x = ?",["4"]),O("x + y = 9, x − y = 1 da x = ?",["5"]),O("y = 2x + 3 chiziqning x = 4 dagi y qiymati?",["11"]),O("(0, 1) va (2, 7) nuqtalardan oʻtuvchi chiziqning burchak koeffitsiyenti?",["3"]),O("4x < 20 ni qanoatlantiruvchi eng katta butun x = ?",["4"]),O("2(x + 5) = 18 da x = ?",["4"])],
+b:[O("3x + 2y = 16 va x = 2 boʻlsa, y = ?",["5"]),O("y = 3x − 5 va y = x + 7 chiziqlar kesishgan nuqtaning x koordinatasi?",["6"]),O("Telefon tarifi: $15 + har daqiqaga $0.10. $27 toʻlangan boʻlsa, necha daqiqa gaplashilgan?",["120"]),O("−3x + 4 > 19 ni qanoatlantiruvchi eng katta butun x = ?",["-6"],"−6"),O("y = 2x + 1 ga parallel va (0, 5) dan oʻtuvchi chiziqning burchak koeffitsiyenti?",["2"])],
+c:[O("2x + 3y = 12 va 4x + 6y = k sistema cheksiz koʻp yechimga ega boʻlsa, k = ?",["24"]),O("y = −x/2 + 3 ga perpendikulyar chiziqning burchak koeffitsiyenti?",["2"]),O("3 ta daftar va 2 ta ruchka $7, 2 ta daftar va 3 ta ruchka $8. Bitta daftar necha dollar?",["1"]),M("ax + 5 = 3x + 9 tenglama yechimga ega boʻlmasligi uchun a = ?",["3","5","9","0"],0,"a = 3 boʻlsa 5 = 9, mumkin emas.")]},
+"7.2":{id:"M2",lbl:["Formulalar"," ta formula"],
+fm:[["x = (−b ± √(b²−4ac))/(2a)","kvadrat tenglama formulasi"],["D = b² − 4ac","D>0: 2 ildiz, D=0: 1, D<0: ildiz yoʻq"],["y = a(x−h)² + k","parabola uchi (h, k)"],["x₁ + x₂ = −b/a","Viyet: ildizlar yigʻindisi"],["x₁ · x₂ = c/a","Viyet: ildizlar koʻpaytmasi"],["y = a·bˣ","koʻrsatkichli oʻsish (b > 1)"],["aᵐ · aⁿ = aᵐ⁺ⁿ","daraja qoidasi"],["(aᵐ)ⁿ = aᵐⁿ","daraja qoidasi"]],
+ex:[["x² − 5x + 6 = 0",["(x − 2)(x − 3) = 0"],"x = 2 yoki x = 3"],["f(x) = 2x² − 3, f(4) = ?",["2·16 − 3"],"29"],["y = x² − 6x + 5 parabolaning uchi?",["h = −b/2a = 3","y = 9 − 18 + 5 = −4"],"(3, −4)"]],
+a:[O("x² = 81, x > 0 da x = ?",["9"]),O("f(x) = 3x + 1 da f(5) = ?",["16"]),O("x² − 9 = 0 ning musbat ildizi?",["3"]),O("2³ · 2² = 2ⁿ da n = ?",["5"]),O("(x − 4)² + 1 funksiyaning eng kichik qiymati?",["1"]),O("x² + 2x + 1 = 0 ning ildizi?",["-1"],"−1")],
+b:[O("x² − 7x + 12 = 0 ildizlarining yigʻindisi?",["7"]),O("f(x) = x² − 4x + 7 ning eng kichik qiymati?",["3"]),O("Bakteriyalar soni har soatda 3 baravar oshadi, boshida 10 ta. 2 soatdan keyin nechta?",["90"]),O("x² + kx + 9 = 0 faqat bitta ildizga ega, k > 0. k = ?",["6"]),O("f(x) = x + 2, g(x) = x² boʻlsa, f(g(3)) = ?",["11"])],
+c:[O("2x² − 8x + 6 = 0 ildizlarining koʻpaytmasi?",["3"]),O("y = x² − 4x + 3 va y = 3 kesishish nuqtalari x koordinatalarining yigʻindisi?",["4"]),M("Qaysi funksiya eksponensial kamayishni ifodalaydi?",["y = 100·(0.8)ˣ","y = 100·(1.2)ˣ","y = 100 − 0.8x","y = 0.8x²"],0,"Asos 0 < b < 1 boʻlsa funksiya kamayadi."),O("x² − 2x − 15 = 0 ning katta ildizi?",["5"])]},
+"7.3":{id:"M3",lbl:["Formulalar"," ta formula"],
+fm:[["(yangi − eski)/eski · 100","foiz oʻzgarishi"],["Oʻrtacha = yigʻindi / soni","mean"],["Mediana","tartiblangan qatorning oʻrtasi"],["Moda","eng koʻp uchraydigan qiymat"],["P(A) = qulay / barcha","ehtimollik"],["a/b = c/d ⇒ ad = bc","proporsiya"],["Tezlik = masofa / vaqt","rate"],["Range = max − min","oraliq"]],
+ex:[["Narx 80 dan 100 ga oshdi. Necha foiz?",["(100 − 80)/80 = 0.25"],"25%"],["4, 8, 9, 15 ning oʻrtachasi?",["36 ÷ 4"],"9"],["6 daftar $15. 10 ta daftar?",["15 ÷ 6 = 2.5","2.5 × 10"],"$25"]],
+a:[O("20 dan 25 ga oʻzgarish necha foiz?",["25"]),O("2, 4, 6, 8 ning oʻrtachasi?",["5"]),O("3, 9, 4, 7, 5 ning medianasi?",["5"]),O("Qopda 4 qizil va 6 koʻk shar bor. P(qizil) = ?",["2/5","0.4"],"2/5"),O("5 ta qalam $12.50 turadi. 8 ta qalam necha dollar?",["20"]),O("7, 2, 9, 4 ning oraligʻi (range)?",["7"])],
+b:[O("Narx 20% ga oshib $60 boʻldi. Dastlabki narx necha dollar?",["50"]),O("5 ta sonning oʻrtachasi 12. Oltinchi son qoʻshilgach oʻrtacha 14 boʻldi. Oltinchi son?",["24"]),O("Mashina 3 soatda 180 km yurdi. Shu tezlikda 5 soatda necha km?",["300"]),O("Sinfda 12 oʻgʻil va 18 qiz bor. Qizlar necha foiz?",["60"]),O("2, 3, 3, 5, x ning modasi 3, oʻrtachasi 4. x = ?",["7"])],
+c:[O("Narx avval 25% ga tushdi, keyin yana 20% ga tushdi. Umumiy tushish necha foiz?",["40"]),O("A va B ning oʻrtachasi 10, B va C niki 14, A va C niki 12. A + B + C = ?",["36"]),O("Ikki idishda suv:sut nisbati 1:3 va 2:3. Teng hajmda aralashtirilsa suv ulushi? (kasr)",["13/40"]),M("500 kishilik tanlanmada 60% rozi, margin of error ±4%. Haqiqiy ulush qaysi oraliqda?",["56%–64%","60%–64%","50%–70%","4%–60%"],0,"60 ± 4.")]},
+"7.4":{id:"M4",lbl:["Formulalar"," ta formula"],
+fm:[["a² + b² = c²","Pifagor teoremasi"],["sin = qarshi / gipotenuza","SOH"],["cos = yondosh / gipotenuza","CAH"],["tan = qarshi / yondosh","TOA"],["S = πr², C = 2πr","doira yuzi va uzunligi"],["S = ½ · a · h","uchburchak yuzi"],["30-60-90: 1 : √3 : 2","maxsus uchburchak"],["45-45-90: 1 : 1 : √2","maxsus uchburchak"],["V = πr²h","silindr hajmi"]],
+ex:[["Katetlari 6 va 8 boʻlgan uchburchak gipotenuzasi?",["√(36 + 64) = √100"],"10"],["Diametri 10 boʻlgan doira yuzi?",["r = 5","π · 25"],"25π"],["sin θ = 3/5 (θ oʻtkir). cos θ = ?",["3-4-5 uchburchak"],"4/5"]],
+a:[O("Katetlari 5 va 12 boʻlgan uchburchak gipotenuzasi?",["13"]),O("Radiusi 3 boʻlgan doira yuzi (π ning koeffitsiyenti)?",["9"]),O("Uchburchakning ikki burchagi 40° va 70°. Uchinchisi necha gradus?",["70"]),O("Toʻgʻri toʻrtburchak 7 × 4. Perimetri?",["22"]),O("Asosi 10, balandligi 6 boʻlgan uchburchak yuzi?",["30"]),O("Tomoni 5 boʻlgan kvadrat diagonalining kvadrati?",["50"])],
+b:[O("30-60-90 uchburchakda eng qisqa katet 4. Gipotenuza?",["8"]),O("Doira uzunligi 12π. Radiusi?",["6"]),O("Kvadrat diagonali 8√2. Tomoni?",["8"]),O("sin θ = 5/13 (θ oʻtkir). cos θ = ?",["12/13"]),O("Silindr radiusi 2, balandligi 5. Hajmi (π ning koeffitsiyenti)?",["20"])],
+c:[O("Ikki oʻxshash uchburchak tomonlari nisbati 2 : 3. Yuzlari nisbati (katta/kichik)?",["9/4"]),O("(x − 1)² + (y + 2)² = 25 aylananing radiusi?",["5"]),O("Teng yonli uchburchak asosi 10, yon tomoni 13. Balandligi?",["12"]),M("180° necha radian?",["π","π/2","2π","π/4"],0,"180° = π radian.")]}};
+Object.keys(SATX).forEach(function(k){var x=SATX[k],s=SATD.filter(function(z){return z.id==x.id})[0];
+  mk(k,s.u,s.thu+"<br><br><i>"+s.the+"</i>",x.fm,x.ex,s.q.map(function(q){return Q(q[0],q[1],q[2],q[3][0]+" ("+q[3][1]+")")}),x.a,x.b,x.c);L[k].vl=x.lbl[0];L[k].vs=x.lbl[1]});
+
+SCR.task=taskScreen;SCR.tdo=tdoScreen;
 var _hm=SCR.home;SCR.home=function(a){_hm(a);var n=xpend();if(n&&a.children[2]){var b=el("<div class='hero' style='background:linear-gradient(135deg,#8a4fe0,#5b2fb0);cursor:pointer;margin:0 0 16px'><h1>📝 "+n+" ta vazifa kutmoqda</h1><p>Ustoz yuklagan topshiriqlarni bajaring</p></div>");b.onclick=function(){go("task")};a.insertBefore(b,a.children[2])}ann(a);topBar(a)};
 
 /* ===== jadval, soʻrovlar, chat, ota-ona ===== */
