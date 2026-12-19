@@ -1391,35 +1391,64 @@ function snbMath(s){
 function snbTalk(on){var s=document.querySelector(".snbst");if(s)s.classList.toggle("talk",!!on)}
 function snbThink(on){var s=document.querySelector(".snbst");if(s)s.classList.toggle("think",!!on)}
 
-/* ---- ovoz: avval oʻzbekcha, boʻlmasa turkcha (yaqin), boʻlmasa standart ---- */
+/* ---- ovoz: Gemini (oʻzbekcha, internet orqali) yoki qurilmadagi oʻzbekcha ovoz ---- */
+var SNBSIL="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
 function snbVoices(){var vs=[];try{vs=speechSynthesis.getVoices()||[]}catch(e){}return vs}
 function snbIsUz(v){return/^uz/i.test(String(v.lang).replace("_","-"))||/uzbek|o.?zbek|sardor|madina/i.test(v.name)}
+function snbUzVoice(){var vs=snbVoices().filter(snbIsUz);if(!vs.length)return null;var m=vs.filter(function(v){return/sardor|male|erkak/i.test(v.name)});return m[0]||vs[0]}
+function snbMode(){var sv=LS.get("mu-snbvoice","");if(sv=="__cloud")return"cloud";if(sv&&snbVoices().some(function(v){return v.name==sv}))return"local";return snbUzVoice()?"local":"cloud"}
 function snbVoice(){
   if(!window.speechSynthesis)return null;
   var vs=snbVoices(),sv=LS.get("mu-snbvoice","");
-  if(sv){var f=vs.filter(function(v){return v.name==sv})[0];if(f)return{v:f,k:snbIsUz(f)?"uz":"pick"}}
-  var uz=vs.filter(snbIsUz);
-  if(uz.length){var m=uz.filter(function(v){return/sardor|male|erkak/i.test(v.name)});return{v:m[0]||uz[0],k:"uz"}}
+  if(sv&&sv!="__cloud"){var f=vs.filter(function(v){return v.name==sv})[0];if(f)return{v:f,k:snbIsUz(f)?"uz":"pick"}}
+  var uz=snbUzVoice();if(uz)return{v:uz,k:"uz"};
   var tr=vs.filter(function(v){return/^tr/i.test(String(v.lang).replace("_","-"))});
   if(tr.length)return{v:tr[0],k:"tr"};
   return{v:null,k:"none"}}
 function snbVInfo(){
-  if(!window.speechSynthesis||!window.SpeechSynthesisUtterance)return"Bu brauzerda ovoz yoʻq, javob faqat yoziladi";
-  var v=snbVoice();if(!v||!v.v)return"Oʻzbekcha ovoz topilmadi, standart ovoz ishlatiladi";
-  return v.k=="uz"||v.k=="pick"?"Ovoz: "+v.v.name:"Oʻzbekcha ovoz yoʻq, "+v.v.name+" ishlatilmoqda (taxminiy)"}
-function snbStop(){SNB.sid++;clearTimeout(SNB.tm);try{if(window.speechSynthesis)speechSynthesis.cancel()}catch(e){}snbTalk(false)}
-function snbUnlock(){if(SNB.ul||!window.speechSynthesis||!window.SpeechSynthesisUtterance)return;SNB.ul=true;try{var u=new SpeechSynthesisUtterance(" ");u.volume=0;speechSynthesis.speak(u)}catch(e){}}
+  if(snbMode()=="cloud"&&!(SNB.cfail>=2))return"Ovoz: Gemini (oʻzbekcha)";
+  var pre=SNB.cerr?"Gemini ovozi ishlamadi ("+SNB.cerr+"). ":"";
+  if(!window.speechSynthesis||!window.SpeechSynthesisUtterance)return pre+"Bu brauzerda ovoz yoʻq, javob faqat yoziladi";
+  var v=snbVoice();if(!v||!v.v)return pre+"Oʻzbekcha ovoz topilmadi, standart ovoz ishlatiladi";
+  return pre+(v.k=="uz"||v.k=="pick"?"Ovoz: "+v.v.name:"Oʻzbekcha ovoz yoʻq, "+v.v.name+" ishlatilmoqda (taxminiy)")}
+function snbAu(){if(!SNB.au){SNB.au=new Audio();SNB.au.preload="auto"}return SNB.au}
+function snbStop(){SNB.sid++;clearTimeout(SNB.tm);try{if(window.speechSynthesis)speechSynthesis.cancel()}catch(e){}
+  if(SNB.au){try{SNB.au.onplay=SNB.au.onended=SNB.au.onerror=null;SNB.au.pause()}catch(e){}}snbTalk(false)}
+function snbUnlock(){
+  if(!SNB.ul2){SNB.ul2=true;try{var a=snbAu();a.src=SNBSIL;var p=a.play();if(p&&p.catch)p.catch(function(){})}catch(e){}}
+  if(SNB.ul||!window.speechSynthesis||!window.SpeechSynthesisUtterance)return;SNB.ul=true;try{var u=new SpeechSynthesisUtterance(" ");u.volume=0;speechSynthesis.speak(u)}catch(e){}}
+/* belgilarni ovozga mos soʻzga aylantirish */
+function snbSayText(t){return String(t||"").replace(/²/g," kvadrat ").replace(/³/g," kub ").replace(/√/g," ildiz ").replace(/π/g," pi ").replace(/≤/g," kichik yoki teng ").replace(/≥/g," katta yoki teng ").replace(/≠/g," teng emas ").replace(/=/g," teng ").replace(/\+/g," plyus ").replace(/×/g," koʻpaytirish ").replace(/\s[-−–]\s/g," minus ").replace(/\s+/g," ").trim()}
+function snbChunks(t,max){var ps=t.match(/[^.!?\n]+[.!?]*/g)||[t],q=[],cur="";
+  ps.forEach(function(p){p=p.trim();if(!p)return;if(cur&&(cur+" "+p).length>max){q.push(cur);cur=p}else cur=cur?cur+" "+p:p});if(cur)q.push(cur);return q}
 function snbSpeak(t){
-  snbStop();t=String(t||"").trim();if(!t)return;
+  snbStop();t=snbSayText(t);if(!t)return;
   var id=++SNB.sid;
   if(!SNB.snd)return;
+  if(snbMode()=="cloud"&&!(SNB.cfail>=2))snbCloud(t,id);else snbLocal(t,id)}
+/* Gemini ovozi: matn boʻlaklarga boʻlinadi, keyingisi oldindan yuklanadi */
+function snbCloud(t,id){
+  var ch=snbChunks(t,230),P=[];
+  function get(i){if(!P[i])P[i]=fetch(SB_URL+"/functions/v1/ai-check",{method:"POST",headers:sbh(),body:JSON.stringify({mode:"tts",text:ch[i]})})
+    .then(function(r){if(!r.ok)throw"http "+r.status;return r.json()})
+    .then(function(d){if(!d||!d.audio)throw(d&&d.log)||"audio yoʻq";return"data:"+(d.mime||"audio/wav")+";base64,"+d.audio});return P[i]}
+  function play(i){
+    if(id!=SNB.sid)return;
+    if(i>=ch.length){snbTalk(false);return}
+    get(i).then(function(src){
+      if(id!=SNB.sid)return;
+      SNB.cfail=0;if(SNB.cerr){SNB.cerr="";var x=document.querySelector(".snbvi span");if(x)x.textContent=snbVInfo()}
+      if(i+1<ch.length)get(i+1).catch(function(){});
+      var a=snbAu();a.onplay=function(){if(id==SNB.sid)snbTalk(true)};a.onended=function(){play(i+1)};a.onerror=function(){if(id==SNB.sid)snbTalk(false)};a.src=src;
+      var pr=a.play();if(pr&&pr.catch)pr.catch(function(){if(id==SNB.sid){snbTalk(false);toast("Ovoz chiqmadi: ekranga bir marta bosib, qayta urinib koʻring")}})})
+    .catch(function(e){if(id!=SNB.sid)return;
+      if(i==0){SNB.cerr=String(e).slice(0,100);SNB.cfail=(SNB.cfail||0)+1;var x=document.querySelector(".snbvi span");if(x)x.textContent=snbVInfo();snbLocal(t,id)}else snbTalk(false)})}
+  play(0)}
+/* qurilmadagi ovoz */
+function snbLocal(t,id){
   if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){snbTalk(true);SNB.tm=setTimeout(function(){if(id==SNB.sid)snbTalk(false)},Math.min(9000,t.length*55));return}
-  if(!snbVoices().length&&!SNB.vw){SNB.vw=1;var go2=function(){if(SNB.vw!=1)return;SNB.vw=0;if(id==SNB.sid)snbSpeak2(t,id)};speechSynthesis.onvoiceschanged=function(){go2();var x=document.querySelector(".snbvi span");if(x)x.textContent=snbVInfo()};setTimeout(go2,1200);return}
-  snbSpeak2(t,id)}
-function snbSpeak2(t,id){
-  var vo=snbVoice(),ps=t.match(/[^.!?\n]+[.!?]*/g)||[t],q=[],cur="";
-  ps.forEach(function(p){p=p.trim();if(!p)return;if(cur&&(cur+" "+p).length>170){q.push(cur);cur=p}else cur=cur?cur+" "+p:p});if(cur)q.push(cur);
-  q.forEach(function(x,i){var u=new SpeechSynthesisUtterance(x);u.lang=vo&&vo.v?vo.v.lang:"uz-UZ";if(vo&&vo.v)u.voice=vo.v;u.rate=.95;u.pitch=1.12;
+  var vo=snbVoice(),q=snbChunks(t,170);
+  q.forEach(function(x,i){var u=new SpeechSynthesisUtterance(x);u.lang=vo&&vo.v?vo.v.lang:"uz-UZ";if(vo&&vo.v)u.voice=vo.v;u.rate=1;u.pitch=1.1;
     u.onstart=function(){if(id==SNB.sid)snbTalk(true)};
     u.onend=u.onerror=function(){if(id==SNB.sid&&i==q.length-1)snbTalk(false)};
     speechSynthesis.speak(u)})}
@@ -1450,7 +1479,7 @@ function snbAsk(msg,img){
   .then(function(d){SNB.busy=false;snbThink(false);
     if(!d||d.fail||!d.text){SNB.text=(d&&d.text)||"Javob olinmadi. Qayta urinib koʻring.";snbSet(SNB.text);return}
     SNB.h.push({r:"u",t:msg},{r:"m",t:d.text});if(SNB.h.length>12)SNB.h=SNB.h.slice(-12);
-    SNB.text=d.text;SNB.say=d.say||d.text;snbSet(SNB.text);snbBoard(d.board||[]);
+    SNB.text=d.text;SNB.say=d.text;snbSet(SNB.text);snbBoard(d.board||[]);
     if(S.v=="sb")snbSpeak(SNB.say)})
   .catch(function(e){SNB.busy=false;snbThink(false);
     snbSet(e=="limit"?"Juda koʻp soʻrov yubordingiz. Bir daqiqadan keyin yana soʻrang.":e=="old"?"Sinusbek hali ulanmagan: Supabase’dagi ai-check funksiyasini yangi index.ts fayli bilan almashtirish kerak.":e=="off"?"AI hali ulanmagan (ai-check funksiyasi joylanmagan).":"Aloqa xatosi ("+e+"). Qayta urinib koʻring.")})}
@@ -1502,13 +1531,13 @@ function snbScreen(A){
   a.appendChild(row);
   var vi=el("<div class='snbvi'><span></span> · <a style='color:var(--acc);font-weight:700;cursor:pointer'>ovozni tanlash</a></div>");vi.firstChild.textContent=snbVInfo();a.appendChild(vi);
   vi.lastChild.onclick=function(){
-    var vs=snbVoices().slice().sort(function(x,y){return(snbIsUz(y)?1:0)-(snbIsUz(x)?1:0)||String(x.lang).localeCompare(y.lang)});
-    if(!vs.length){toast("Qurilmada ovozlar topilmadi");return}
+    var vs=snbVoices().slice().sort(function(x,y){return(snbIsUz(y)?1:0)-(snbIsUz(x)?1:0)||String(x.lang).localeCompare(y.lang)}),sv=LS.get("mu-snbvoice","");
     var sel=document.createElement("select");sel.className="in";sel.style.cssText="width:100%;margin:6px 0;font-size:15px";
-    var cur=snbVoice(),o0=document.createElement("option");o0.value="";o0.textContent="Avtomatik";sel.appendChild(o0);
-    vs.forEach(function(v){var o=document.createElement("option");o.value=v.name;o.textContent=v.name+" ("+v.lang+")";if(LS.get("mu-snbvoice","")==v.name)o.selected=true;sel.appendChild(o)});
-    sel.onchange=function(){LS.set("mu-snbvoice",sel.value);vi.firstChild.textContent=snbVInfo();SNB.snd=true;snbSpeak("Salom! Men Sinusbekman. Mana mening ovozim.")};
-    vi.appendChild(sel);vi.lastChild.previousSibling;vi.lastChild.onclick=null};
+    function op(v,t,on){var o=document.createElement("option");o.value=v;o.textContent=t;if(on)o.selected=true;sel.appendChild(o)}
+    op("","Avtomatik",!sv);op("__cloud","Gemini ovozi (oʻzbekcha, internet kerak)",sv=="__cloud");
+    vs.forEach(function(v){op(v.name,v.name+" ("+v.lang+")",sv==v.name)});
+    sel.onchange=function(){LS.set("mu-snbvoice",sel.value);SNB.cfail=0;SNB.cerr="";vi.firstChild.textContent=snbVInfo();SNB.snd=true;snbUnlock();snbSpeak("Salom! Men Sinusbekman. Mana mening ovozim.")};
+    vi.appendChild(sel);vi.lastChild.onclick=null};
   if(window.speechSynthesis)speechSynthesis.onvoiceschanged=function(){var x=document.querySelector(".snbvi span");if(x)x.textContent=snbVInfo()};
   /* holatni tiklash */
   var first=!SNB.text;
